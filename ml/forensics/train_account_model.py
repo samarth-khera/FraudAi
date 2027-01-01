@@ -32,7 +32,8 @@ ml/reports/account_model_v3_challenger.json. The served model (champion) at ml/a
 overwritten by a default run. The promotion rule is still evaluated against the served champion on the same, current
 labels and reported: validation PR-AUC at the ledger end not lower than the champion's by more than
 PROMOTION_MAX_PR_AUC_DROP, and validation false-positive rate on short histories (< SHORT_HISTORY_DAYS days of records)
-lower. Only with the explicit --promote flag (off by default) AND a passing rule is the champion copied to
+lower, realised validation precision at target, and no increase in flag rates for long-history negatives, victims or
+innocent counterparties. Only with the explicit --promote flag (off by default) AND a passing rule is the champion copied to
 account_model_previous/ (for rollback) and the new model also written to account_model/. Promotion is the owner's call.
 """
 
@@ -55,7 +56,7 @@ from backend.app.intelligence.features import (
 )
 from backend.app.intelligence.schema import validate_transactions
 from ml.forensics.adapters import forensic_frame
-from ml.forensics.evaluation import bootstrap_pr_auc, metrics, pick_threshold, reliability, threshold_record
+from ml.forensics.evaluation import bootstrap_pr_auc, metrics, pick_operating_threshold, precision_at_threshold, reliability, threshold_record
 from ml.forensics.generator import GENERATOR_VERSION, HELD_OUT_VARIANTS, LEDGERS, SUSPICIOUS_ROLES, generate_ledger
 from ml.forensics.modeling import (
     RANGE_CHECK_EXCLUDED, SEED, choose_calibration, environment, export, feature_importance, fit_forest, fit_logistic,
@@ -66,7 +67,7 @@ SERVED = Path("ml/artifacts/v3/account_model")              # the champion; writ
 CHALLENGER = Path("ml/artifacts/v3/account_model_challenger")  # default output of every run
 PREVIOUS = Path("ml/artifacts/v3/account_model_previous")      # champion copy kept for rollback when promoting
 REPORT = Path("ml/reports/account_model_v3_challenger.json")    # the champion's own report (account_model_v3.json) is kept
-MODEL_VERSION = "v3-account-1.1.0"
+MODEL_VERSION = "v3-account-1.2.0"
 PRECISION_TARGET = 0.5
 MIN_GAIN = 0.01
 VAL_FRAC = 0.25
@@ -274,7 +275,7 @@ def select(tr_t: pd.DataFrame, va_t: pd.DataFrame) -> dict:
     raw_va = best.predict(va_t)
     cal = choose_calibration(yva, raw_va, groups=va_t["group"].to_numpy())
     scorer = served.ScoringModel("tmp", {"model_version": "tmp", "threshold": {"value": 0.5, "on": "calibrated"}, "calibration": cal}, best.features)
-    thr, rule = pick_threshold(yva, scorer.calibrated(raw_va), PRECISION_TARGET)
+    thr, rule = pick_operating_threshold(yva, scorer.calibrated(raw_va), PRECISION_TARGET)
     return {"families": families, "chosen_set": chosen, "vpr": vpr, "best": best, "cal": cal, "thr": thr, "rule": rule,
             "prob": lambda X: scorer.calibrated(best.predict(X))}
 
@@ -484,12 +485,27 @@ def main(promote: bool = False) -> dict:
                f"({'within' if pr_ok else 'more than'} {PROMOTION_MAX_PR_AUC_DROP} below allowed); validation FPR with < "
                f"{int(SHORT_HISTORY_DAYS)} days of history new {vs['new']['false_positive_rate']} vs previous "
                f"{vs['previous']['false_positive_rate']} ({'lower' if fpr_ok else 'not lower'})")
+    # Measure the actual serving decision, not a partial isotonic tie or rounded displayed metric.
+    actual = precision_at_threshold(va_t.y.to_numpy(), prob(va_t), thr)["precision"]
+    checks = {"precision_target_met": actual is not None and actual >= PRECISION_TARGET}
+    if old is not None:
+        # Compare matched validation rows only; missing safety slices fail closed.
+        def no_increase(rows):
+            if not len(rows):
+                return False
+            return bool((prob(rows) >= thr).sum() <= (oprob(rows) >= othr).sum())
+        checks["long_history_fpr_not_worse"] = no_increase(va_t[(va_t.history_days >= 90) & (va_t.y == 0)])
+        for role in ("victim", "innocent_counterparty"):
+            checks[role + "_flag_rate_not_worse"] = no_increase(va_t[va_t.role == role])
+    rule_passed = bool(rule_passed and all(checks.values()))
+    why += "; safety gates: " + ", ".join(f"{k}={'pass' if v else 'fail'}" for k, v in checks.items())
     report["comparison_with_previous_model"] = comparison
     promoted = bool(promote and rule_passed)
-    report["promotion"] = {"promoted": promoted, "rule_passed": rule_passed, "promote_flag": bool(promote), "reason": why,
+    report["promotion"] = {"promoted": promoted, "rule_passed": rule_passed, "promote_flag": bool(promote), "reason": why, "safety_checks": checks,
                            "rule": f"promote only if validation PR-AUC at ledger end is not lower than the previous model's by more "
                                    f"than {PROMOTION_MAX_PR_AUC_DROP} AND validation false-positive rate on accounts with < "
-                                   f"{int(SHORT_HISTORY_DAYS)} days of records is lower; both on the current labels",
+                                   f"{int(SHORT_HISTORY_DAYS)} days of records is lower; both on the current labels; actual validation precision meets target; "
+                                   "long-history negative, victim and innocent-counterparty flag rates must not increase",
                            "decided_on": "validation split only", "previous_kept_at": str(PREVIOUS),
                            "default": "written as the challenger only; the served model changes only with --promote and a passing rule"}
 
