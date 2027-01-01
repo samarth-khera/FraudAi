@@ -1,3 +1,5 @@
+import { describeError } from '../../lib/errors';
+import { ErrorState } from '../../components/ui/StateViews';
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -124,6 +126,7 @@ export const V2AccountDetailPage: React.FC = () => {
   const [loadingTxns, setLoadingTxns] = useState<boolean>(false);
   const [errorNotFound, setErrorNotFound] = useState<boolean>(false);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  const [profileAttempt, setProfileAttempt] = useState(0);
 
   // 1. Initial Load: Save to recents & load adjudication history from localStorage
   useEffect(() => {
@@ -156,24 +159,29 @@ export const V2AccountDetailPage: React.FC = () => {
     setSelectedTimelineDate(null);
     setSelectedTxnForDetail(null);
 
+    let active = true;
+    const controller = new AbortController();
     Promise.all([
-      v2Api.getAccount(accountId),
-      v2Api.getTransactions(accountId, { limit: 200, order: 'desc' }).catch(() => null),
+      v2Api.getAccount(accountId, controller.signal),
+      v2Api.getTransactions(accountId, { limit: 200, order: 'desc' }),
     ])
       .then(([profData, txnsData]) => {
+        if (!active) return;
         setProfile(profData);
         setTransactions(txnsData);
         setLoadingProfile(false);
       })
       .catch((err) => {
+        if (!active) return;
         if (err instanceof ApiError && err.status === 404) {
           setErrorNotFound(true);
         } else {
-          setErrorGeneral(err.message || 'Failed to load account ledger facts');
+          setErrorGeneral(describeError(err, 'Account ledger records could not be loaded.'));
         }
         setLoadingProfile(false);
       });
-  }, [accountId]);
+    return () => { active = false; controller.abort(); };
+  }, [accountId, profileAttempt]);
 
   // 3. Load Trace Graph when on trace tab
   useEffect(() => {
@@ -308,6 +316,10 @@ export const V2AccountDetailPage: React.FC = () => {
         </div>
       </div>
     );
+  }
+
+  if (errorGeneral) {
+    return <div className="space-y-4"><ErrorState title="Account records unavailable" message={errorGeneral} onRetry={() => setProfileAttempt(n => n + 1)} /><Link className="btn-secondary" to="/tools/accounts">Back to account search</Link></div>;
   }
 
   // Loading Profile State
