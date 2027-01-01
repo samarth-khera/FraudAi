@@ -80,7 +80,7 @@ export const V2BankingHeroHeader: React.FC<V2BankingHeroHeaderProps> = ({
         <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-5">
           <div className="flex items-start gap-4 min-w-0">
             <span
-              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-iris to-ice text-white flex items-center justify-center font-display font-bold text-base shrink-0 shadow-[0_8px_18px_-10px_rgba(101,88,232,0.8)]"
+              className="w-12 h-12 rounded-2xl bg-gradient-to-br from-iris to-ice text-white flex items-center justify-center font-display font-bold text-base shrink-0 shadow-[0_8px_18px_-10px_rgba(66,98,255,0.8)]"
               aria-hidden="true"
             >
               {initials || '·'}
