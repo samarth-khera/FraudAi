@@ -41,16 +41,16 @@ export const FlowMotif: React.FC<{ className?: string }> = ({ className = '' }) 
     <svg ref={svg} className={`pointer-events-none ${className}`} viewBox="0 0 460 260" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="flow-motif" x1="0" x2="1">
-          <stop offset="0" stopColor="#6558E8" stopOpacity="0" />
-          <stop offset="0.45" stopColor="#6558E8" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#4385F5" stopOpacity="0.85" />
+          <stop offset="0" stopColor="#4262FF" stopOpacity="0" />
+          <stop offset="0.45" stopColor="#4262FF" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#007DA8" stopOpacity="0.85" />
         </linearGradient>
       </defs>
       {PATHS.map((d, i) => (
         <path key={d} d={d} fill="none" stroke="url(#flow-motif)" strokeWidth={i === 2 ? 1.5 : 2} opacity={i === 2 ? 0.6 : 1} strokeLinecap="round" />
       ))}
       {STOPS.map(([x, y]) => (
-        <circle key={`${x}-${y}`} cx={x} cy={y} r="4.5" fill="#fff" stroke="#6558E8" strokeWidth="1.5" />
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="4.5" fill="#fff" stroke="#4262FF" strokeWidth="1.5" />
       ))}
     </svg>
   );
