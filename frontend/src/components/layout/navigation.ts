@@ -90,6 +90,11 @@ export function routeMeta(pathname: string, search: URLSearchParams): RouteMeta 
   }
 
   if (p === '/cases') return { title: 'Cases', crumbs: [W, { label: 'Cases' }] };
+  const reportMatch = p.match(/^\/cases\/([^/]+)\/report$/);
+  if (reportMatch) {
+    const id = decode(reportMatch[1]);
+    return { title: `${id} – Saved investigation`, crumbs: [{ label: 'Cases', to: '/cases' }, { label: id, mono: true, to: `/cases/${encodeURIComponent(id)}` }, { label: 'Saved investigation' }] };
+  }
   const caseMatch = p.match(/^\/cases\/([^/]+)$/);
   if (caseMatch) {
     const id = decode(caseMatch[1]);
