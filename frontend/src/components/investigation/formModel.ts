@@ -3,6 +3,7 @@ import { InvestigationRequest } from '../../types/investigation';
 
 export interface FormValues {
   accountId: string;
+  reportedTransactionId?: string;
   startDate: string;
   endDate: string;
   maxDepth: number;
@@ -14,6 +15,7 @@ export interface FormValues {
 
 export const DEFAULT_FORM: FormValues = {
   accountId: '',
+  reportedTransactionId: '',
   startDate: '',
   endDate: '',
   maxDepth: 3,
@@ -31,6 +33,8 @@ export function toRequest(v: FormValues): { error: string } | { request: Investi
     return { error: 'Account IDs use letters, numbers, dots, dashes and underscores only (for example ACC-000001).' };
   }
   if (v.startDate && v.endDate && v.endDate < v.startDate) return { error: 'The end date must be on or after the start date.' };
+  const reported = v.reportedTransactionId?.trim();
+  if (reported && !/^[A-Za-z0-9_.-]{1,128}$/.test(reported)) return { error: 'Enter a valid reported transaction ID.' };
   const bounded = (n: number, lo: number, hi: number, name: string) =>
     Number.isFinite(n) && n >= lo && n <= hi ? null : `${name} must be between ${lo} and ${hi}.`;
   const problem =
@@ -42,6 +46,7 @@ export function toRequest(v: FormValues): { error: string } | { request: Investi
   return {
     request: {
       account_id: accountId,
+      ...(reported ? { reported_transaction_id: reported } : {}),
       start_date: v.startDate || null,
       end_date: v.endDate || null,
       max_depth: v.maxDepth,

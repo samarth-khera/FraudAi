@@ -64,6 +64,14 @@ export const TraceSettings: React.FC<{ values: FormValues; onChange: (v: FormVal
   const name = 'font-semibold text-ink';
   return (
     <div id="advanced-settings" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {limitsOnly && (
+        <label className={`${label} sm:col-span-2 lg:col-span-4`}>
+          <span className={name}>Reported transaction ID (optional)</span>
+          <input value={values.reportedTransactionId ?? ''} onChange={(e) => set('reportedTransactionId', e.target.value)}
+            maxLength={128} spellCheck={false} className="field mt-1" placeholder="Outgoing transaction ID" />
+          <span className="mt-1 block text-xs text-mute">Trace a specific outgoing transfer regardless of the model score. A report is not proof of fraud.</span>
+        </label>
+      )}
       {!limitsOnly && (
         <>
           <label className={label}>
@@ -103,7 +111,7 @@ export const TraceSettings: React.FC<{ values: FormValues; onChange: (v: FormVal
       )}
       <p className="sm:col-span-2 lg:col-span-4 text-xs text-mute">
         {limitsOnly
-          ? 'The trace starts from the transfers flagged by the transaction model or the fixed rules (the largest if none are); the account’s whole history is the baseline.'
+          ? 'Without a reported transaction, the trace starts from the transfers flagged by the transaction model or the fixed rules (the largest if none are); the account’s whole history is the baseline.'
           : 'The date range selects which of this account’s transfers start the trace; its full history is still the baseline.'}{' '}
         The follow-on window is how long after receiving funds an account’s transfers are followed.
       </p>
