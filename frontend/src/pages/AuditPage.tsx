@@ -1,3 +1,4 @@
+import { describeError } from '../lib/errors';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -225,7 +226,7 @@ export const AuditPage: React.FC = () => {
       setAuditData(res);
       setLastRefreshed(new Date());
     } catch (err: any) {
-      setError(err?.message || 'Failed to load audit history from server.');
+      setError(describeError(err, 'Failed to load audit history from server.'));
     } finally {
       setLoading(false);
     }

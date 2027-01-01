@@ -1,3 +1,4 @@
+import { describeError } from '../lib/errors';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CaseView } from '../components/investigation/CaseView';
@@ -12,7 +13,7 @@ export function SavedInvestigationPage() {
     const controller = new AbortController();
     api.getCaseInvestigationSnapshot(caseId, controller.signal)
       .then(report => { if (!controller.signal.aborted) setState({ caseId, report }); })
-      .catch(err => { if (!controller.signal.aborted) setState({ caseId, error: err.message }); });
+      .catch(err => { if (!controller.signal.aborted) setState({ caseId, error: describeError(err, 'The saved report could not be loaded. Try again.') }); });
     return () => controller.abort();
   }, [caseId]);
   if (!state || state.caseId !== caseId) return <LoadingState label="Loading saved investigation…" />;

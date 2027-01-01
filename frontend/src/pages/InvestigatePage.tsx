@@ -205,13 +205,15 @@ export const InvestigatePage: React.FC = () => {
 
   const openAccount = (id: string) => {
     reset();
-    const next = { ...form, reportedTransactionId: '' };
+    const next = { ...form, accountId: id, reportedTransactionId: '' };
     setForm(next);
     setParams(paramsFromForm(next, id, dataset));
   };
 
   const chooseDataset = (d: DatasetId) => {
+    if (d === dataset) return;
     reset();
+    setForm(DEFAULT_FORM);
     setParams(d === 'demo-ledger' ? {} : { dataset: d }, { replace: true });
   };
 
@@ -260,7 +262,7 @@ export const InvestigatePage: React.FC = () => {
         <div data-reveal className="workspace-intro panel p-5 sm:p-7 space-y-6">
           <DatasetPicker value={dataset} onChange={chooseDataset} onPickAccount={openAccount} />
           <div className="border-t border-line pt-6">
-            <AccountEntry compact initial={form.accountId} onOpen={openAccount} />
+            <AccountEntry key={dataset} compact datasetId={dataset} initial={form.accountId} onOpen={openAccount} />
             <p className="mt-3 text-[13px] text-mute">
               Account IDs are searched only inside the selected synthetic dataset. FraudShield cannot look up real bank accounts.
             </p>
