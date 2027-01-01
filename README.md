@@ -398,3 +398,12 @@ calls the AI analyst. Exit status 0 means every step answered.
 - [`ml/README.md`](ml/README.md) and [`docs/V2_ML_MODELS.md`](docs/V2_ML_MODELS.md): model training and evaluation
 - [`docs/PRODUCT_INVENTORY.md`](docs/PRODUCT_INVENTORY.md): what changed in the simplification and why
 - Interactive API docs: <http://localhost:8000/docs> (development only)
+
+### Next-release ML/DL and deployment verification
+
+The CPU-only benchmark in `ml/forensics/benchmark_deployment_models.py`
+compares boosted trees, logistic regression and compact deep neural networks
+using frozen validation choices and an independent synthetic holdout.
+See [the next-release notes](docs/NEXT_RELEASE.md) for the model-selection
+policy, saved-case migration, CI quality checks and deployment constraints.
+Training is offline only; deployment uses prevalidated numeric artifacts.
