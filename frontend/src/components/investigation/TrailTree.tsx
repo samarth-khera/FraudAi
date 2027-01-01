@@ -252,7 +252,7 @@ export const TrailTree: React.FC<{
 
   return (
     <div className="relative rounded-2xl border border-line bg-white shadow-[var(--shadow-float)] overflow-hidden" data-testid="trail-tree">
-      <div className="flex items-center gap-3 border-b border-line bg-[linear-gradient(180deg,#FBFBFF_0%,#F7F8FD_100%)] px-3 py-2.5">
+      <div className="flex items-center gap-3 border-b border-line bg-[linear-gradient(180deg,#FBFBFF_0%,#F7F7FA_100%)] px-3 py-2.5">
         <div className="min-w-0 flex-1">{toolbar}</div>
         <div className="flex gap-1 shrink-0 rounded-xl bg-white p-1 ring-1 ring-line shadow-[var(--shadow-xs)]">
           <button type="button" className="btn-icon !w-8 !h-8 !shadow-none !border-transparent" onClick={() => zoom(1.2)} aria-label="Zoom in">
@@ -371,7 +371,7 @@ export const TrailTree: React.FC<{
                     aria-label={`Account ${node.accountId}${isRoot ? ', investigated account' : ''}${role ? `, ${role.label}` : ''}${review ? `, ${review.toLowerCase()}` : ''}`}
                     className={`h-full w-full rounded-[14px] px-4 py-3 text-left transition-[box-shadow,background-color,transform] duration-150 ${
                       isRoot
-                      ? 'bg-[linear-gradient(135deg,#2B2378_0%,#23347F_100%)] text-white shadow-[var(--shadow-lift)] ring-1 ring-white/10 hover:-translate-y-px'
+                      ? 'bg-[linear-gradient(135deg,#050038_0%,#181455_100%)] text-white shadow-[var(--shadow-lift)] ring-1 ring-white/10 hover:-translate-y-px'
                       : chosen
                       ? 'bg-white ring-2 ring-iris shadow-[var(--shadow-lift)]'
                       : 'bg-white ring-1 ring-line shadow-[var(--shadow-float)] hover:ring-iris-line hover:-translate-y-px'
@@ -381,7 +381,7 @@ export const TrailTree: React.FC<{
                       <span className={`font-mono text-[14px] font-semibold tracking-tight ${isRoot ? 'text-white' : 'text-ink'}`}>{node.accountId}</span>
                       {review && !isRoot && <ShieldAlert className="w-3.5 h-3.5 shrink-0 text-warn" aria-hidden="true" />}
                     </span>
-                    <span className={`mt-1 flex items-center gap-1.5 text-[12.5px] ${isRoot ? 'text-[#CFC8FF]' : 'text-ink-soft'}`}>
+                    <span className={`mt-1 flex items-center gap-1.5 text-[12.5px] ${isRoot ? 'text-[#D8DCFF]' : 'text-ink-soft'}`}>
                       {isRoot ? (
                         'Investigated account'
                       ) : (

@@ -459,7 +459,7 @@ export const TransactionCheckPage: React.FC = () => {
             <div className="space-y-4">
               {/* Top Prediction & Decision-Support Banner */}
               <div className="forensic-panel overflow-hidden">
-                <div className="px-5 py-3 bg-[linear-gradient(180deg,#F6F4FF_0%,#FFFFFF_100%)] text-ink border-b border-line flex flex-wrap items-center justify-between gap-2">
+                <div className="px-5 py-3 bg-[linear-gradient(180deg,#F5F6FC_0%,#FFFFFF_100%)] text-ink border-b border-line flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-ink">
                       Prediction Summary
@@ -711,7 +711,7 @@ export const TransactionCheckPage: React.FC = () => {
           ) : (
             !loading && (
               <div className="forensic-panel overflow-hidden">
-                <div className="px-5 py-3 bg-[linear-gradient(180deg,#F6F4FF_0%,#FFFFFF_100%)] text-ink border-b border-line flex items-center justify-between">
+                <div className="px-5 py-3 bg-[linear-gradient(180deg,#F5F6FC_0%,#FFFFFF_100%)] text-ink border-b border-line flex items-center justify-between">
                   <span className="text-sm font-semibold text-ink">
                     Pre-Flight Feature Vector &amp; Calibration Preview
                   </span>

@@ -137,7 +137,7 @@ const ReviewForm: React.FC<{
                 <label
                   key={d.value}
                   className={`rounded-xl border p-3.5 cursor-pointer transition-all ${
-                    decision === d.value ? 'border-iris bg-well shadow-[0_0_0_3px_rgba(98, 70, 234,0.12)]' : 'border-line hover:border-iris/50'
+                    decision === d.value ? 'border-iris bg-well shadow-[0_0_0_3px_rgba(66,98,255,0.12)]' : 'border-line hover:border-iris/50'
                   }`}
                 >
                   <span className="flex items-center gap-2">

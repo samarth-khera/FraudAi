@@ -106,7 +106,7 @@ export const AccountBrief: React.FC<{
   }, [accountId, datasetId, attempt]);
 
   const start = () => {
-    const result = toRequest({ ...form, accountId });
+    const result = toRequest({ ...form, accountId }, datasetId);
     if ('error' in result) {
       setFormError(result.error);
       setSettingsOpen(true);

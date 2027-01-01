@@ -205,13 +205,15 @@ export const InvestigatePage: React.FC = () => {
 
   const openAccount = (id: string) => {
     reset();
-    const next = { ...form, reportedTransactionId: '' };
+    const next = { ...form, accountId: id, reportedTransactionId: '' };
     setForm(next);
     setParams(paramsFromForm(next, id, dataset));
   };
 
   const chooseDataset = (d: DatasetId) => {
+    if (d === dataset) return;
     reset();
+    setForm(DEFAULT_FORM);
     setParams(d === 'demo-ledger' ? {} : { dataset: d }, { replace: true });
   };
 
@@ -257,16 +259,16 @@ export const InvestigatePage: React.FC = () => {
         description="Open an account to see what the records already say about it. When you start the investigation, the server traces where its money went and came from, and walks you through the evidence one question at a time."
       />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px] items-start">
-        <div data-reveal className="panel panel-sheen p-5 sm:p-7 space-y-6">
+        <div data-reveal className="workspace-intro panel p-5 sm:p-7 space-y-6">
           <DatasetPicker value={dataset} onChange={chooseDataset} onPickAccount={openAccount} />
           <div className="border-t border-line pt-6">
-            <AccountEntry compact initial={form.accountId} onOpen={openAccount} />
+            <AccountEntry key={dataset} compact datasetId={dataset} initial={form.accountId} onOpen={openAccount} />
             <p className="mt-3 text-[13px] text-mute">
               Account IDs are searched only inside the selected synthetic dataset. FraudShield cannot look up real bank accounts.
             </p>
           </div>
         </div>
-        <section data-reveal className="panel p-5 sm:p-6" aria-labelledby="layout-h">
+        <section data-reveal className="workspace-guide panel p-5 sm:p-6" aria-labelledby="layout-h">
           <h2 id="layout-h" className="card-title">How the results are laid out</h2>
           <ol className="mt-4 relative space-y-4 before:absolute before:left-[11px] before:top-3 before:bottom-3 before:w-px before:bg-line" aria-label="How an investigation is laid out">
             {STAGES.map((s, i) => (

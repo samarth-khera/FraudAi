@@ -22,7 +22,7 @@ const starts = (p: string, prefixes: string[]) => prefixes.some((t) => p === t |
 
 /** The work an investigator does, in the order they usually do it. */
 export const NAV_ITEMS: NavItem[] = [
-  { name: 'Overview', path: '/', icon: LayoutDashboard, hint: 'Ledger, models and open work', matches: (p) => p === '/' },
+  { name: 'Overview', path: '/overview', icon: LayoutDashboard, hint: 'Ledger, models and open work', matches: (p) => p === '/overview' },
   { name: 'Investigate', path: '/investigate', icon: ScanSearch, hint: 'Follow an account’s money', matches: (p) => p.startsWith('/investigate') },
   { name: 'Accounts', path: '/tools/accounts', icon: Users, hint: 'Look up any ledger account', matches: (p) => starts(p, ['/tools/accounts', '/accounts', '/v2', '/workspace']) },
   { name: 'Cases', path: '/cases', icon: FolderOpen, hint: 'Saved cases and review history', matches: (p) => starts(p, ['/cases', '/app/cases']) },
@@ -75,7 +75,7 @@ const decode = (s: string) => {
 export function routeMeta(pathname: string, search: URLSearchParams): RouteMeta {
   const p = pathname.replace(/\/+$/, '') || '/';
   const W: Crumb = { label: 'Workspace' };
-  if (p === '/') return { title: 'Overview', crumbs: [W, { label: 'Overview' }] };
+  if (p === '/overview') return { title: 'Overview', crumbs: [W, { label: 'Overview' }] };
 
   if (p === '/investigate') {
     const dataset = search.get('dataset') === 'forensic-scenarios' ? 'forensic-scenarios' : 'demo-ledger';
@@ -90,6 +90,11 @@ export function routeMeta(pathname: string, search: URLSearchParams): RouteMeta 
   }
 
   if (p === '/cases') return { title: 'Cases', crumbs: [W, { label: 'Cases' }] };
+  const reportMatch = p.match(/^\/cases\/([^/]+)\/report$/);
+  if (reportMatch) {
+    const id = decode(reportMatch[1]);
+    return { title: `${id} – Saved investigation`, crumbs: [{ label: 'Cases', to: '/cases' }, { label: id, mono: true, to: `/cases/${encodeURIComponent(id)}` }, { label: 'Saved investigation' }] };
+  }
   const caseMatch = p.match(/^\/cases\/([^/]+)$/);
   if (caseMatch) {
     const id = decode(caseMatch[1]);

@@ -1,3 +1,4 @@
+import { describeError } from '../lib/errors';
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -344,7 +345,7 @@ export const ModelInsightsPage: React.FC = () => {
       setModelStatus(data);
       setLastFetched(new Date());
     } catch (err: any) {
-      setError(err?.message || 'Failed to load model registry and evaluation metadata.');
+      setError(describeError(err, 'Failed to load model registry and evaluation metadata.'));
     } finally {
       setLoading(false);
     }

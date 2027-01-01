@@ -1187,7 +1187,7 @@ export const FundFlowHierarchicalTree: React.FC<FundFlowHierarchicalTreeProps> =
               markerHeight="7"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#6246EA" />
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#4262FF" />
             </marker>
 
             {/* Cycle Loop Arrow Marker */}
@@ -1200,7 +1200,7 @@ export const FundFlowHierarchicalTree: React.FC<FundFlowHierarchicalTreeProps> =
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#6246EA" />
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#4262FF" />
             </marker>
           </defs>
 
@@ -1216,20 +1216,20 @@ export const FundFlowHierarchicalTree: React.FC<FundFlowHierarchicalTreeProps> =
             const hasSelection = selectedNodeId !== null || selectedEdgeId !== null;
             const isSubdued = hasSelection && !isInActivePath && !isSelected;
 
-            let strokeColor = '#CFD2E3';
+            let strokeColor = '#D5D4E0';
             let strokeWidth = 2.2;
             let marker = 'url(#tree-arrow)';
 
             if (isSelected || isInActivePath) {
-              strokeColor = '#6246EA';
+              strokeColor = '#4262FF';
               strokeWidth = 3.6;
               marker = 'url(#tree-arrow-active)';
             } else if (le.isCycle) {
-              strokeColor = '#6246EA';
+              strokeColor = '#4262FF';
               strokeWidth = 2.4;
               marker = 'url(#tree-arrow-cycle)';
             } else if (isHovered) {
-              strokeColor = '#5C6079';
+              strokeColor = '#5F5C80';
               strokeWidth = 2.8;
             }
 
@@ -1297,7 +1297,7 @@ export const FundFlowHierarchicalTree: React.FC<FundFlowHierarchicalTreeProps> =
           <circle
             ref={particleRef}
             r="4.5"
-            fill="#6246EA"
+            fill="#4262FF"
             stroke="#FFFFFF"
             strokeWidth="1.5"
             className="filter drop-shadow-sm pointer-events-none"

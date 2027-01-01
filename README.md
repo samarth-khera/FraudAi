@@ -153,7 +153,8 @@ features, and the case records lack the balances it needs. It is available under
 
 | Address | Page |
 |---|---|
-| `/` | Home |
+| `/` | Public landing page: introduction, sample case and workspace links |
+| `/overview` | Investigator dashboard: ledgers, figures, cases and model status |
 | `/cases` | Investigations: search and filter cases, see each one’s next action |
 | `/cases/:caseId?section=summary\|money-flow\|accounts\|review&account=…` | Case workspace |
 | `/tools` | Tools hub |

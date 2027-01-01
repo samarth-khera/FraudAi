@@ -29,7 +29,7 @@ export const AppLayout: React.FC = () => {
   const sidebar = collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded;
 
   return (
-    <div className="min-h-screen flex flex-col text-ink" style={{ '--sidebar-w': `${sidebar}px` } as React.CSSProperties}>
+    <div className="workspace-shell min-h-screen flex flex-col text-ink" style={{ '--sidebar-w': `${sidebar}px` } as React.CSSProperties}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] btn-secondary">
         Skip to content
       </a>

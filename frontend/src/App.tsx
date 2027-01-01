@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams, Link } 
 import { MotionConfig } from 'framer-motion';
 import { AppLayout } from './components/layout/AppLayout';
 import { HomePage, SAMPLE_CASE_ID } from './pages/HomePage';
+import { LandingPage } from './pages/LandingPage';
 import { InvestigationsPage } from './pages/InvestigationsPage';
 import { SavedInvestigationPage } from './pages/SavedInvestigationPage';
 import { CaseWorkspacePage } from './pages/CaseWorkspacePage';
@@ -58,7 +59,7 @@ const NotFoundPage: React.FC = () => (
     <p className="lede">There is no page at this address. Check the link, or start from one of these.</p>
     <div className="flex gap-3">
       <Link to="/investigate" className="btn-primary">Investigate an account</Link>
-      <Link to="/" className="btn-secondary">Overview</Link>
+      <Link to="/overview" className="btn-secondary">Overview</Link>
     </div>
   </div>
 );
@@ -67,8 +68,9 @@ const enc = (v: string | undefined) => encodeURIComponent(v ?? '');
 
 export const AppRoutes: React.FC = () => (
   <Routes>
+    <Route path="/" element={<LandingPage />} />
     <Route element={<AppLayout />}>
-      <Route path="/" element={<HomePage />} />
+      <Route path="/overview" element={<HomePage />} />
       <Route path="/investigate" element={<InvestigatePage />} />
       <Route path="/cases" element={<InvestigationsPage />} />
       <Route path="/cases/:caseId/report" element={<SavedInvestigationPage />} />

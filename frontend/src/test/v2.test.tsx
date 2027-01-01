@@ -497,6 +497,19 @@ describe('V2AccountDetailPage Component', () => {
     setItem.mockRestore();
   });
 
+  it('shows a retryable error rather than fabricated zero balances when the ledger is unreachable', async () => {
+    vi.mocked(v2Api.getAccount).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(
+      <MemoryRouter initialEntries={['/tools/accounts/ACC-000001']}>
+        <Routes><Route path="/tools/accounts/:accountId" element={<V2AccountDetailPage />} /></Routes>
+      </MemoryRouter>
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Account records unavailable');
+    expect(screen.queryByText('Current balance')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Aditi Joshi')).toBeInTheDocument();
+  });
+
   it('explains case-only accounts without inventing a link to a specific case', async () => {
     vi.spyOn(v2Api, 'getAccount').mockRejectedValue(new ApiError(404, 'Account not found'));
 

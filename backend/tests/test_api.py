@@ -21,7 +21,8 @@ def test_list_cases(client):
     assert c["reported_amount"] == 50000
     assert set(c) == {"case_id", "reported_origin_transaction_id", "reported_amount", "currency",
                       "reported_at", "investigation_status", "description", "updated_at",
-                      "account_dataset", "dataset_note", "review_progress"}
+                      "account_dataset", "dataset_note", "review_progress", "investigation_snapshot"}
+    assert c["investigation_snapshot"] is None
     # FS-1042 accounts (V001, A100, ...) exist only in the case records.
     assert c["account_dataset"] == "case_ledger"
     assert by_id["FS-2001"]["account_dataset"] == "v2_synthetic_ledger"
