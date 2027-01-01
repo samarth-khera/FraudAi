@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ErrorState } from '../components/ui/StateViews';
 import { AccountBrief } from '../components/investigation/AccountBrief';
+import { SaveCasePanel } from '../components/investigation/SaveCasePanel';
 import { CaseView, STAGES } from '../components/investigation/CaseView';
 import { AccountEntry } from '../components/investigation/InvestigationForm';
 import { DEFAULT_FORM, FormValues } from '../components/investigation/formModel';
@@ -23,6 +24,7 @@ function toDynamic(r: InvestigationRequest, dataset: DatasetId): DynamicInvestig
   return {
     account_id: r.account_id,
     dataset_id: dataset,
+    ...(r.reported_transaction_id ? { reported_transaction_id: r.reported_transaction_id } : {}),
     max_depth: r.max_depth,
     max_nodes: r.max_nodes,
     onward_window_hours: r.onward_window_hours,
@@ -36,6 +38,7 @@ function formFromParams(p: URLSearchParams): FormValues {
   const num = (k: string, d: number) => (p.get(k) !== null && Number.isFinite(Number(p.get(k))) ? Number(p.get(k)) : d);
   return {
     accountId: p.get('account') ?? '',
+    reportedTransactionId: p.get('transaction') ?? '',
     startDate: p.get('from') ?? '',
     endDate: p.get('to') ?? '',
     maxDepth: num('depth', DEFAULT_FORM.maxDepth),
@@ -49,6 +52,7 @@ function formFromParams(p: URLSearchParams): FormValues {
 function paramsFromForm(f: FormValues, accountId: string, dataset: DatasetId): Record<string, string> {
   const out: Record<string, string> = { account: accountId };
   if (dataset !== 'demo-ledger') out.dataset = dataset;
+  if (f.reportedTransactionId) out.transaction = f.reportedTransactionId;
   if (f.startDate) out.from = f.startDate;
   if (f.endDate) out.to = f.endDate;
   if (f.maxDepth !== DEFAULT_FORM.maxDepth) out.depth = String(f.maxDepth);
@@ -62,6 +66,7 @@ function paramsFromForm(f: FormValues, accountId: string, dataset: DatasetId): R
 function formFromRequest(r: InvestigationRequest): FormValues {
   return {
     accountId: r.account_id,
+    reportedTransactionId: r.reported_transaction_id ?? '',
     startDate: r.start_date ?? '',
     endDate: r.end_date ?? '',
     maxDepth: r.max_depth ?? DEFAULT_FORM.maxDepth,
@@ -80,6 +85,7 @@ function investigationError(err: unknown): { title: string; message: string } {
       message: 'No investigation was run. The free server sleeps when idle and can take about a minute to wake; try again shortly.',
     };
   }
+  if (e?.code === 'reported_transaction_not_found') return { title: 'Reported transaction not found', message: e.message ?? 'Use an outgoing transaction ID from the selected account and dataset.' };
   if (e?.code === 'account_not_found') return { title: 'Account not found', message: e.message ?? 'That account is not in the selected dataset.' };
   if (e?.code === 'dataset_unavailable') return { title: 'This dataset is not available', message: e.message ?? 'The selected dataset has not been built on this server.' };
   if (e?.code === 'validation_error') return { title: 'Check the settings', message: 'The server rejected one of the settings. Check the account ID and the trace settings.' };
@@ -199,7 +205,9 @@ export const InvestigatePage: React.FC = () => {
 
   const openAccount = (id: string) => {
     reset();
-    setParams(paramsFromForm(form, id, dataset));
+    const next = { ...form, reportedTransactionId: '' };
+    setForm(next);
+    setParams(paramsFromForm(next, id, dataset));
   };
 
   const chooseDataset = (d: DatasetId) => {
@@ -209,13 +217,14 @@ export const InvestigatePage: React.FC = () => {
 
   if (report) {
     return (
-      <div className="pb-6">
+      <div className="space-y-5 pb-6">
+        {lastRunRef.current?.body.reported_transaction_id && <SaveCasePanel key={report.investigation_digest} report={report} request={lastRunRef.current.body} />}
         <CaseView
           report={report.investigation}
           intel={report}
           explanation={explanation}
           onNew={newInvestigation}
-          onRerun={start}
+          onRerun={(r) => start({ ...r, reported_transaction_id: lastRunRef.current?.body.reported_transaction_id })}
           onRequestExplanation={report.investigation.ai_analysis.state === 'deferred' ? requestExplanation : undefined}
         />
       </div>
