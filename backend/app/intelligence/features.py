@@ -317,10 +317,21 @@ def graph_features(tx: pd.DataFrame, accounts: list[str], as_of: pd.Timestamp | 
     accounts = list(dict.fromkeys(accounts))
     s, r_, t, a = d["sender_account_id"].to_numpy(), d["receiver_account_id"].to_numpy(), d["_t"].to_numpy(), d["amount"].to_numpy(dtype=float)
     sb = pd.to_numeric(d["sender_balance_before"], errors="coerce").to_numpy(dtype=float)
-    first_seen = pd.concat([pd.Series(t, index=s), pd.Series(t, index=r_)]).groupby(level=0).min()
+    first_seen = pd.concat([pd.Series(t, index=s), pd.Series(t, index=r_)]).groupby(level=0).min().to_dict()
     by_s = d.groupby("sender_account_id", sort=False).indices
     by_r = d.groupby("receiver_account_id", sort=False).indices
     fw_cache: dict[str, bool] = {}
+    # _prep sorts by timestamp (and stable transaction ID). Index each party's
+    # event times once so every inclusive three-day window uses binary search
+    # rather than allocating a boolean mask across a high-degree counterparty.
+    out_times = {k: t[v] for k, v in by_s.items()}
+    in_times = {k: t[v] for k, v in by_r.items()}
+    neighbor_cache: dict[str, set] = {}
+
+    def neighbors(acc: str) -> set:
+        if acc not in neighbor_cache:
+            neighbor_cache[acc] = set(r_[by_s.get(acc, [])])
+        return neighbor_cache[acc]
 
     def forwards(acc: str) -> bool:
         if acc not in fw_cache:
@@ -329,13 +340,10 @@ def graph_features(tx: pd.DataFrame, accounts: list[str], as_of: pd.Timestamp | 
             if len(ii) and len(oo):
                 ot, oa = t[oo], a[oo]
                 cs = np.concatenate([[0.0], np.cumsum(oa)])
-                for k in ii:
-                    if a[k] < 1000:
-                        continue
-                    lo, hi = np.searchsorted(ot, t[k], "left"), np.searchsorted(ot, t[k] + 86400, "right")
-                    if cs[hi] - cs[lo] >= 0.7 * a[k]:
-                        hit = True
-                        break
+                eligible = ii[a[ii] >= 1000]
+                lo = np.searchsorted(ot, t[eligible], "left")
+                hi = np.searchsorted(ot, t[eligible] + 86400, "right")
+                hit = bool(np.any(cs[hi] - cs[lo] >= 0.7 * a[eligible]))
             fw_cache[acc] = hit
         return fw_cache[acc]
 
@@ -357,7 +365,7 @@ def graph_features(tx: pd.DataFrame, accounts: list[str], as_of: pd.Timestamp | 
         cyc = bool(recips & senders)
         if not cyc:
             for x in recips:
-                if set(r_[by_s.get(x, [])]) & senders:
+                if neighbors(x) & senders:
                     cyc = True
                     break
         f["cycle_len_le3"] = float(cyc)
@@ -366,12 +374,14 @@ def graph_features(tx: pd.DataFrame, accounts: list[str], as_of: pd.Timestamp | 
             x = r_[k]
             xo = by_s.get(x, [])
             if len(xo):
-                m = (t[xo] >= t[k]) & (t[xo] <= t[k] + 3 * 86400)
-                reach |= set(r_[xo][m])
+                lo = np.searchsorted(out_times[x], t[k], "left")
+                hi = np.searchsorted(out_times[x], t[k] + 3 * 86400, "right")
+                reach.update(r_[xo[lo:hi]])
             xi = by_r.get(x, [])
             if len(xi):
-                m = np.abs(t[xi] - t[k]) <= 3 * 86400
-                shared |= set(s[xi][m])
+                lo = np.searchsorted(in_times[x], t[k] - 3 * 86400, "left")
+                hi = np.searchsorted(in_times[x], t[k] + 3 * 86400, "right")
+                shared.update(s[xi[lo:hi]])
         reach.discard(acc)
         shared.discard(acc)
         f["two_hop_out_reach_log"] = np.log1p(len(reach))
