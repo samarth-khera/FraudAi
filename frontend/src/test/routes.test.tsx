@@ -48,9 +48,33 @@ beforeEach(() => {
   vi.spyOn(api, 'getCases').mockResolvedValue({ count: 0, total: 0, skip: 0, limit: 100, cases: [] });
 });
 
-describe('Home page', () => {
-  it('explains the product and leads with a live investigation', async () => {
+describe('Public landing page', () => {
+  it('exposes the live workflow without requiring API data', () => {
     renderAt('/');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Follow the money/);
+    expect(screen.getByRole('link', { name: 'Start an investigation' })).toHaveAttribute('href', '/investigate');
+    expect(screen.getByRole('link', { name: 'Open sample case' })).toHaveAttribute('href', '/cases/FS-2001');
+    expect(within(screen.getByRole('navigation', { name: 'Landing navigation' })).getByRole('link', { name: /Overview/ })).toHaveAttribute('href', '/overview');
+    expect(screen.getByText(/Synthetic demonstration data/)).toBeInTheDocument();
+    expect(api.getCases).not.toHaveBeenCalled();
+  });
+
+  it('switches previews and toggles the mobile menu', () => {
+    renderAt('/');
+    fireEvent.click(screen.getByRole('button', { name: 'Manage cases' }));
+    expect(screen.getByRole('button', { name: 'Manage cases' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('heading', { name: 'Make the investigation reproducible.' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open investigations' })).toHaveAttribute('href', '/cases');
+    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+    expect(screen.getByRole('button', { name: 'Close navigation' })).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Close navigation' }));
+    expect(screen.getByRole('button', { name: 'Open navigation' })).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+describe('Overview dashboard', () => {
+  it('explains the product and leads with a live investigation', async () => {
+    renderAt('/overview');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Follow reported money/i);
     expect(screen.getByRole('link', { name: /Investigate an account/i })).toHaveAttribute('href', '/investigate');
     expect(screen.getByRole('link', { name: /Open sample case/i })).toHaveAttribute('href', '/cases/FS-2001');

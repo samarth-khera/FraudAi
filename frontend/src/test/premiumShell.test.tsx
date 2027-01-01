@@ -94,7 +94,7 @@ describe('Route titles and breadcrumbs', () => {
       const [p, q = ''] = path.split('?');
       return routeMeta(p, new URLSearchParams(q));
     };
-    expect(at('/')).toMatchObject({ title: 'Overview', crumbs: [{ label: 'Workspace' }, { label: 'Overview' }] });
+    expect(at('/overview')).toMatchObject({ title: 'Overview', crumbs: [{ label: 'Workspace' }, { label: 'Overview' }] });
     expect(at('/investigate?account=FS-7B7C13AB&dataset=forensic-scenarios')).toMatchObject({
       title: 'FS-7B7C13AB – Investigate',
       dataset: 'Synthetic forensic scenario ledger',
@@ -138,7 +138,7 @@ describe('Sidebar and small-screen menu', () => {
 
   it('closes the menu with Escape and returns focus to the menu button', () => {
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/overview']}>
         <UnifiedHeader />
       </MemoryRouter>,
     );
@@ -198,7 +198,7 @@ describe('Evidence labels', () => {
 describe('Overview dashboard', () => {
   it('shows only figures the API returned, with their context', async () => {
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/overview']}>
         <AppRoutes />
       </MemoryRouter>,
     );
@@ -224,7 +224,7 @@ describe('Overview dashboard', () => {
     vi.mocked(api.getCases).mockRejectedValue(new TypeError('Failed to fetch'));
     vi.mocked(api.getGlobalAudit).mockRejectedValue(new TypeError('Failed to fetch'));
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/overview']}>
         <AppRoutes />
       </MemoryRouter>,
     );
