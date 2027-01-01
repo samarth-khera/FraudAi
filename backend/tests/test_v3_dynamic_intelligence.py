@@ -552,3 +552,117 @@ def test_unchecked_or_shifted_datasets_never_use_models_as_evidence():
     shifted = {"transaction_model": {"in_distribution": True}, "account_model": {"in_distribution": False}}
     assert DatasetSpec("x", "t", "d", "n", models_validated=True, distribution_check=shifted).model_support == \
         "unsupported_distribution_shift"
+
+
+def test_reported_transaction_is_traced_even_without_model_or_rule_flags(client, small_ledger, monkeypatch):
+    # Select an ordinary small outgoing transfer, and disable both automatic flag sources.
+    from app.services.v2 import investigation as base_service
+    tx = small_ledger.transactions.sort_values("amount").iloc[0]
+    monkeypatch.setattr(base_service, "compute_flags", lambda *_: {})
+    monkeypatch.setattr("app.intelligence.engine._load_models", lambda: (None, None, {"transaction_model": "test", "account_model": "test"}))
+    r = investigate(client, tx.origin_account_id, reported_transaction_id=tx.transaction_id, max_nodes=2)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    trace = d["investigation"]["trace"]
+    assert trace["downstream_seed_transaction_ids"] == [tx.transaction_id]
+    assert trace["upstream_seed_transaction_ids"] == []
+    assert "allegation" in trace["seed_selection"]
+    assert d["suspicious_transactions"] == []
+    assert d["automatic_actions_taken"] == []
+
+
+def test_reported_transaction_must_belong_to_account_and_dataset(client, small_ledger):
+    tx = small_ledger.transactions.iloc[0]
+    for account, tid in [(tx.destination_account_id, tx.transaction_id), (tx.origin_account_id, "not-on-ledger")]:
+        payload = {"account_id": account, "dataset_id": "forensic-scenarios", "reported_transaction_id": tid}
+        for path in ("/api/v2/dynamic-investigations", "/api/v2/dynamic-investigations/explanation"):
+            r = client.post(path, json=payload)
+            assert r.status_code == 404, r.text
+            assert r.json()["error"]["code"] == "reported_transaction_not_found"
+
+
+def test_save_verified_case_and_replay(client, small_ledger, monkeypatch):
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.delenv("ADMIN_API_KEY", raising=False)
+    monkeypatch.delenv("FRAUDSHIELD_API_KEY", raising=False)
+    tx = small_ledger.transactions.sort_values("amount").iloc[0]
+    request = {"account_id": tx.origin_account_id, "dataset_id": "forensic-scenarios",
+               "reported_transaction_id": tx.transaction_id, "max_nodes": 2}
+    report = client.post("/api/v2/dynamic-investigations", json=request).json()
+    payload = {"investigation": request, "expected_digest": report["investigation_digest"],
+               "reported_amount": float(tx.amount), "description": "Synthetic test complaint", "created_by": "Test reviewer"}
+    url = "/api/v2/dynamic-investigations/save-case"
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    assert client.post(url, json=payload).status_code == 503
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    stale = client.post(url, json={**payload, "expected_digest": "0" * 24})
+    assert stale.status_code == 409, stale.text
+    saved = client.post(url, json=payload)
+    assert saved.status_code == 201, saved.text
+    assert saved.json()["created"]
+    case_id = saved.json()["case_id"]
+    path = "/api/cases/" + case_id
+    case = client.get(path)
+    assert case.status_code == 200, case.text
+    assert case.json()["investigation_snapshot"]["investigation_digest"] == report["investigation_digest"]
+    snapshot = client.get(path + "/investigation-snapshot")
+    assert snapshot.status_code == 200, snapshot.text
+    assert snapshot.json()["investigation_digest"] == report["investigation_digest"]
+    assert snapshot.json()["investigation"]["trace"]["edges"] == report["investigation"]["trace"]["edges"]
+    assert client.get(path + "/trace").status_code == 200
+    assert client.get(path + "/graph").status_code == 200
+    assert client.get(path + "/accounts").status_code == 200
+    again = client.post(url, json=payload)
+    assert again.status_code == 201, again.text
+    assert again.json() == {**saved.json(), "created": False}
+    # Review actions are mutable, but evidence and audit history are not.
+    recipient = tx.destination_account_id
+    review_path = path + f"/accounts/{recipient}/review"
+    review = {"review_state": "under_review", "reviewer_id": "Test reviewer",
+              "supporting_transaction_ids": [tx.transaction_id]}
+    assert client.put(review_path, json={**review, "supporting_transaction_ids": ["unrelated"]}).status_code == 404
+    accepted = client.put(review_path, json=review)
+    assert accepted.status_code == 200, accepted.text
+    assert client.get(path + "/investigation-snapshot").json() == snapshot.json()
+    events = client.get(path + "/audit-trail").json()["events"]
+    assert [e["action"] for e in events].count("case_created") == 1
+    assert [e["action"] for e in events].count("account_review_recorded") == 1
+    assert next(e for e in events if e["action"] == "case_created")["details"]["reviewer_identity_verified"] is False
+    from app.db.session import SessionLocal
+    from app.repositories.sql_case_repository import SqlCaseRepository
+    with SessionLocal() as db:
+        repository = SqlCaseRepository(db)
+        captured = repository.get_transactions(case_id)
+        assert {t.transaction_id for t in captured} == {
+            e["transaction_id"] for e in report["investigation"]["trace"]["edges"]
+        }
+        # Snapshot transactions do not enter the legacy shared transaction store.
+        assert tx.transaction_id not in {t.transaction_id for t in repository.get_transactions()}
+        assert {a.account_id for a in repository.get_case_accounts(case_id)} == {
+            n["account_id"] for n in report["investigation"]["trace"]["nodes"]
+        }
+    # API keys are enforced without any frontend involvement.
+    monkeypatch.setenv("ADMIN_API_KEY", "test-key")
+    assert client.post(url, json=payload).status_code == 401
+    assert client.post(url, json=payload, headers={"X-API-Key": "test-key"}).json()["created"] is False
+
+
+def test_dynamic_computation_rejects_overload_and_releases_slot(monkeypatch):
+    import threading
+    from fastapi import HTTPException
+    from app.api.v2 import dynamic_routes
+
+    slots = threading.BoundedSemaphore(1)
+    monkeypatch.setattr(dynamic_routes, "_compute_slots", slots)
+    assert slots.acquire(blocking=False)
+    with pytest.raises(HTTPException) as exc:
+        dynamic_routes._compute_guarded(None, None, None)
+    assert exc.value.status_code == 429 and exc.value.detail["code"] == "investigation_busy"
+    slots.release()
+    def failed(*args):
+        raise RuntimeError("compute failed")
+    monkeypatch.setattr(dynamic_routes.DynamicInvestigation, "compute", failed)
+    with pytest.raises(RuntimeError):
+        dynamic_routes._compute_guarded(None, None, None)
+    assert slots.acquire(blocking=False)
+    slots.release()

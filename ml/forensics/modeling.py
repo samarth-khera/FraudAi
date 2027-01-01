@@ -165,7 +165,7 @@ def training_ranges(X: pd.DataFrame, features: list[str]) -> dict:
 
 
 def export(fitted: Fitted, out_dir: Path, meta: dict) -> dict:
-    """Writes model.json (XGBoost native JSON or logistic coefficients) and metadata.json. No pickles."""
+    """Writes native XGBoost JSON, logistic coefficients or ReLU MLP weights and metadata.json. No pickles."""
     out_dir.mkdir(parents=True, exist_ok=True)
     if fitted.family == "xgboost":
         b = fitted.model
@@ -180,6 +180,15 @@ def export(fitted: Fitted, out_dir: Path, meta: dict) -> dict:
             "coef": lr.coef_[0].tolist(), "intercept": float(lr.intercept_[0]), "impute": imp.statistics_.tolist(),
             "indicator_columns": ind, "mean": sc.mean_.tolist(), "scale": sc.scale_.tolist()}))
         fmt = "logistic_json"
+    elif fitted.family == "deep_mlp":
+        imp, sc, network = (fitted.model.named_steps[k] for k in ("impute", "scale", "mlp"))
+        if network.activation != "relu" or network.out_activation_ != "logistic":
+            raise ValueError("Only binary ReLU MLPs have a serving export")
+        (out_dir / "model.json").write_text(json.dumps({
+            "weights": [w.tolist() for w in network.coefs_], "biases": [b.tolist() for b in network.intercepts_],
+            "impute": imp.statistics_.tolist(), "indicator_columns": imp.indicator_.features_.tolist(),
+            "mean": sc.mean_.tolist(), "scale": sc.scale_.tolist()}, allow_nan=False))
+        fmt = "mlp_relu_json"
     else:
         raise ValueError(f"{fitted.family} has no text export; it cannot be promoted without one")
     meta = {"format": fmt, "features": fitted.features, **meta}

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowRight, FlaskConical, RotateCcw } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Presence, springSnappy } from '../../lib/motion';
@@ -33,21 +34,22 @@ export const CaseView: React.FC<{
   report: InvestigationResponse;
   intel?: DynamicReport | null;
   explanation: ExplanationView | null;
-  onNew: () => void;
-  onRerun: (r: InvestigationRequest) => void;
+  savedCaseId?: string;
+  onNew?: () => void;
+  onRerun?: (r: InvestigationRequest) => void;
   /** Present only when the server can produce an explanation; nothing is requested until the investigator asks. */
   onRequestExplanation?: () => void;
-}> = ({ report, intel = null, explanation, onNew, onRerun, onRequestExplanation }) => {
+}> = ({ report, intel = null, explanation, onNew, onRerun, onRequestExplanation, savedCaseId }) => {
   // Branch endings come from the dynamic investigation of the same account when it is present (matched by transfers).
   const serverBranches = intel && intel.account_summary?.account_id === report.victim.account_id ? intel.fund_trace?.branches : null;
   const trail = useMemo(() => buildTrail(report, serverBranches), [report, serverBranches]);
   // The affected-accounts stage needs the model-driven sections, and the investigator report needs a server that
   // builds it; a trace-only report has five stages.
   const stages = useMemo(
-    () => STAGES.filter((s) => (s.id !== 'accounts' || intel) && (s.id !== 'report' || intel?.investigator_report)),
-    [intel],
+    () => STAGES.filter((s) => (s.id !== 'accounts' || intel) && (s.id !== 'report' || intel?.investigator_report) && (!savedCaseId || (s.id !== 'ai' && s.id !== 'next'))),
+    [intel, savedCaseId],
   );
-  const [stage, setStage] = useState<Stage>('overview');
+  const [stage, setStage] = useState<Stage>(savedCaseId && intel?.investigator_report ? 'report' : 'overview');
   const [branchId, setBranchId] = useState<string | null>(trail.branches[0]?.id ?? null);
   const [target, setTarget] = useState<Target | null>(null);
   const [inspecting, setInspecting] = useState(false);
@@ -151,15 +153,17 @@ export const CaseView: React.FC<{
                 <span className="font-display text-xl sm:text-2xl font-medium text-faint">{report.victim.customer_name}</span>
               </h1>
               <p className="mt-1.5 text-sm text-mute">
-                Computed {formatDateTime(report.completed_at)} in {(report.duration_ms / 1000).toFixed(1)} s from fresh ledger queries. Not stored.
+                Computed {formatDateTime(report.completed_at)} in {(report.duration_ms / 1000).toFixed(1)} s from ledger queries. {savedCaseId ? 'Saved evidence snapshot.' : 'Not stored.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {savedCaseId ? <Link className="btn-secondary" to={`/cases/${encodeURIComponent(savedCaseId)}`}>Back to case</Link> : <>
               <AIStatusChip ai={report.ai_analysis} explanation={explanation} onOpen={() => go('ai')} />
               <button type="button" onClick={onNew} className="btn-secondary">
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 New investigation
               </button>
+              </>}
             </div>
           </div>
           {synthetic && (
@@ -250,7 +254,7 @@ export const CaseView: React.FC<{
           {stage === 'accounts' && <AffectedAccountsStage onInspect={showInTrail} />}
           {stage === 'risk' && <RiskStage onInspect={showInTrail} />}
           {stage === 'ai' && <AIStage ai={report.ai_analysis} explanation={explanation} onRequest={onRequestExplanation} />}
-          {stage === 'next' && <NextStepsStage onInspect={showInTrail} onRerun={onRerun} />}
+          {stage === 'next' && onRerun && <NextStepsStage onInspect={showInTrail} onRerun={onRerun} />}
           {stage === 'report' && <ReportStage />}
         </div>
 

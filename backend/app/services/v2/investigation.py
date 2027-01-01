@@ -66,6 +66,10 @@ class AccountNotFound(Exception):
     pass
 
 
+class ReportedTransactionNotFound(Exception):
+    """The specified transfer is not an outgoing record of the investigated account."""
+
+
 V2_MODEL_NOT_USED = ("the demo-ledger account model is not used on this dataset (it was trained and validated on the demo "
                      "ledger only); the dynamic investigation reports its own account model.")
 
@@ -238,7 +242,8 @@ class InvestigationService:
     @classmethod
     def compute_with_trace(cls, db: Session, req: InvestigationRequest, source: Optional[dict] = None,
                            extra_flags: Optional[dict[str, list[dict]]] = None,
-                           use_v2_model: bool = True) -> tuple[dict, float, FlowTrace]:
+                           use_v2_model: bool = True,
+                           reported_transaction_id: Optional[str] = None) -> tuple[dict, float, FlowTrace]:
         """As compute, plus the raw trace. Used by the dynamic investigation, which describes its own dataset
         (``source``) and adds model flags on the account's own transfers (``extra_flags``: transaction ID -> flags),
         so model-flagged transfers also seed the trace. Flags only ever add trace seeds and evidence.
@@ -277,7 +282,14 @@ class InvestigationService:
         # ---------------------------------------------------------------- seeds
         window = timedelta(hours=req.onward_window_hours)
         selection: list[str] = []
-        if req.trace_scope == "all":
+        if reported_transaction_id is not None:
+            reported = next((t for t in period_out if t.transaction_id == reported_transaction_id), None)
+            if reported is None:
+                raise ReportedTransactionNotFound(reported_transaction_id)
+            down, up = [reported], []
+            selection.append(f"Traced reported outgoing transfer {reported_transaction_id} regardless of its score. "
+                             "The report is an allegation, not a model flag or proof of fraud. Other account activity remains context.")
+        elif req.trace_scope == "all":
             down = sorted(period_out, key=lambda t: -t.amount)[:MAX_SEEDS]
             up = sorted(period_in, key=lambda t: -t.amount)[:MAX_SEEDS]
             selection.append(f"All {len(period_out)} outgoing and {len(period_in)} incoming transfers in the period were selected for tracing.")

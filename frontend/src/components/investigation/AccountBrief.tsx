@@ -236,7 +236,9 @@ export const AccountBrief: React.FC<{
           <p className="mt-3 text-sm text-ink-soft leading-relaxed">
             {ds.transactions === 0
               ? 'This account has no transfers on record, so there is nothing to trace.'
-              : modelsValidated
+              : form.reportedTransactionId?.trim()
+                ? `The trace will start from reported outgoing transfer ${form.reportedTransactionId.trim()}, regardless of its score. Other activity remains context; the report is not proof of fraud.`
+                : modelsValidated
                 ? `${ds.outgoing} outgoing and ${ds.incoming} incoming transfers are on record. Each is scored by the transaction model from earlier records only; the trace starts from the ones flagged by the model or the fixed rules, or the largest if none are.`
                 : `${ds.outgoing} outgoing and ${ds.incoming} incoming transfers are on record. The trace starts from the ones flagged by the fixed rules, or the largest if none are. The models are not validated on this dataset, so their scores are shown for reference only.`}
           </p>

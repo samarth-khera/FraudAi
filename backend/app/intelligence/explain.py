@@ -97,10 +97,31 @@ def contributions(model: ScoringModel, X: pd.DataFrame) -> np.ndarray:
 
         c = model._booster.predict(xgb.DMatrix(Xf.to_numpy(), feature_names=model.features, missing=np.nan), pred_contribs=True)
         return c[:, :-1]
-    v = Xf.to_numpy()
-    v = np.where(np.isnan(v), model._impute, v)
-    z = (v - model._mean[: v.shape[1]]) / model._scale[: v.shape[1]]
-    return z * model._coef[: v.shape[1]]
+    z = model.standardized(Xf)
+    if model._weights is not None:
+        # Integrated gradients along a straight line from the mean standardized input.
+        # Midpoint integration on logits avoids saturated probabilities. These are approximate
+        # model contributions, never causal explanations or evidence of intent.
+        grad = np.zeros_like(z)
+        for alpha in (np.arange(32) + .5) / 32:
+            a = z * alpha
+            masks = []
+            for w, b in zip(model._weights[:-1], model._biases[:-1]):
+                a = a @ w + b
+                masks.append(a > 0)
+                a = np.maximum(a, 0.0)
+            g = np.broadcast_to(model._weights[-1][:, 0], a.shape)
+            for w, mask in zip(reversed(model._weights[:-1]), reversed(masks)):
+                g = (g * mask) @ w.T
+            grad += g
+        c = z * grad / 32
+    else:
+        c = z * model._coef
+    # Attribute missing-value indicator effects to their original feature.
+    result = c[:, :len(model.features)].copy()
+    for j, feature in enumerate(model._indicators or []):
+        result[:, feature] += c[:, len(model.features) + j]
+    return result
 
 
 def top_factors(model: ScoringModel, X: pd.DataFrame, k: int = 3) -> list[list[dict]]:

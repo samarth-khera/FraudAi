@@ -134,7 +134,7 @@ export const CaseWorkspacePage: React.FC = () => {
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2">
             <h1 className="page-title font-mono !text-[30px] sm:!text-[34px] !tracking-[-0.02em]">{c.case_id}</h1>
             <Pill tone={caseStatusTone(c.investigation_status)}>{CASE_STATUS_LABELS[c.investigation_status] ?? c.investigation_status}</Pill>
-            <Pill title={c.dataset_note}>{usesAccountLedger(c) ? 'Synthetic account ledger' : 'Case records only'}</Pill>
+            <Pill title={c.dataset_note}>{c.investigation_snapshot ? 'Saved investigation' : usesAccountLedger(c) ? 'Synthetic account ledger' : 'Case records only'}</Pill>
           </div>
         </div>
         <dl className="flex gap-6 shrink-0 rounded-2xl bg-white/80 ring-1 ring-line px-5 py-3 shadow-[var(--shadow-xs)]">
@@ -148,6 +148,11 @@ export const CaseWorkspacePage: React.FC = () => {
           </div>
         </dl>
       </header>
+
+      {c.investigation_snapshot && <div className="panel p-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-mute">Review the original model evidence and captured fund trail.</p>
+        <Link className="btn-secondary" to={`/cases/${encodeURIComponent(c.case_id)}/report`}>Open saved investigator report</Link>
+      </div>}
 
       <nav
         data-reveal

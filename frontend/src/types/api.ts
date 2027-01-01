@@ -64,6 +64,7 @@ export interface FraudCase {
   account_dataset?: 'case_ledger' | 'v2_synthetic_ledger' | string;
   dataset_note?: string;
   review_progress?: CaseReviewProgress | null;
+  investigation_snapshot?: { dataset_id: string; investigation_digest: string; saved_at: string } | null;
 }
 
 export interface CaseReviewProgress {

@@ -37,7 +37,7 @@ try:
     from app.intelligence.datasets import DATASETS, DatasetRegistry
     from app.intelligence.features import MIN_ACCOUNT_TRANSACTIONS, account_features, graph_features, transaction_features
     from app.services.v2.data_source import DataSourceUnavailable
-    from app.services.v2.investigation import AccountNotFound, InvestigationService
+    from app.services.v2.investigation import AccountNotFound, InvestigationService, ReportedTransactionNotFound
 except ModuleNotFoundError:
     from backend.app.api.v2.investigation_schemas import InvestigationRequest
     from backend.app.db.v2.models import AccountModel, TransactionModel
@@ -46,7 +46,7 @@ except ModuleNotFoundError:
     from backend.app.intelligence.datasets import DATASETS, DatasetRegistry
     from backend.app.intelligence.features import MIN_ACCOUNT_TRANSACTIONS, account_features, graph_features, transaction_features
     from backend.app.services.v2.data_source import DataSourceUnavailable
-    from backend.app.services.v2.investigation import AccountNotFound, InvestigationService
+    from backend.app.services.v2.investigation import AccountNotFound, InvestigationService, ReportedTransactionNotFound
 
 ENGINE_VERSION = "dynamic-investigation-1.0.0"
 # What kind of source each evidence category comes from: a recorded fact, a model output or a fixed rule.
@@ -185,6 +185,10 @@ class DynamicInvestigation:
         # (DatasetSpec.model_support); otherwise they are reference only.
         use = DATASETS[req.dataset_id].model_support == "validated_in_distribution"
         root_hist = ledger.account_history(db, [root_id], ds)
+        reported_id = getattr(req, "reported_transaction_id", None)
+        if reported_id is not None and not ((root_hist.transaction_id == reported_id) &
+                                            (root_hist.sender_account_id == root_id)).any():
+            raise ReportedTransactionNotFound(reported_id)
         clock.done("lookup", "Loading account history", f"{len(root_hist)} transfer(s) found for {root_id}.")
 
         cps = ledger.counterparties(root_hist, [root_id])
@@ -224,7 +228,8 @@ class DynamicInvestigation:
                                         max_accounts_analyzed=req.max_accounts_analyzed, ai_explanation="separate")
         # The V2 account model is validated on the demo ledger only; elsewhere its scores and findings are left out.
         base, _, flow = InvestigationService.compute_with_trace(db, base_req, source=source, extra_flags=model_flags,
-                                                                use_v2_model=req.dataset_id == "demo-ledger")
+                                                                use_v2_model=req.dataset_id == "demo-ledger",
+                                                                reported_transaction_id=getattr(req, "reported_transaction_id", None))
         clock.done("trace", "Tracing funds", f"{len(flow.edges)} traced transfer(s) across {len(flow.node_hops)} account(s), "
                                               f"up to {flow.max_depth_reached} hop(s).")
 

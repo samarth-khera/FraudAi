@@ -18,6 +18,12 @@ services:
         value: 3.12.4
       - key: ENVIRONMENT
         value: production
+      - key: FRAUDSHIELD_MAX_CONCURRENT_INVESTIGATIONS
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
       - key: ENABLE_API_DOCS
         value: "false"
       # Set to the deployed Vercel URL (no trailing slash) after the frontend exists.

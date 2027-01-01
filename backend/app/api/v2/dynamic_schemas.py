@@ -34,6 +34,8 @@ class DynamicInvestigationRequest(BaseModel):
     account_id: str = Field(..., min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_\-\.]+$",
                             description="Account to investigate; looked up only inside the chosen dataset")
     dataset_id: DatasetId = Field("demo-ledger", description="Which synthetic ledger to search (GET /api/v2/datasets)")
+    reported_transaction_id: Optional[str] = Field(None, min_length=1, max_length=128,
+        pattern=r"^[A-Za-z0-9_.-]+$", description="Trace this reported outgoing transfer regardless of its model score. The report is not proof of fraud.")
     max_depth: int = Field(3, ge=1, le=6)
     max_nodes: int = Field(200, ge=2, le=200)
     onward_window_hours: float = Field(72.0, ge=1.0, le=720.0)

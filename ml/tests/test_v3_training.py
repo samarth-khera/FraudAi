@@ -400,3 +400,16 @@ def test_challenger_threshold_is_the_exact_validation_selection_and_reproduces_t
     # precision is below the 50% target. The metadata must say so whenever that is the case.
     if r["precision"] < 0.5:
         assert "known_issue" in m.meta["threshold"]
+
+
+def test_new_operating_threshold_counts_complete_score_ties():
+    from ml.forensics.evaluation import pick_operating_threshold, precision_at_threshold
+
+    y = np.array([1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0])
+    p = np.array([0.9, 0.8, 0.7, 0.6] + [0.3] * 6 + [0.1, 0.05])
+    threshold, rule = pick_operating_threshold(y, p, 0.6)
+    assert threshold == 0.6
+    assert "tie-aware" in rule
+    assert precision_at_threshold(y, p, threshold)["precision"] >= 0.6
+    reversed_threshold, _ = pick_operating_threshold(y[::-1], p[::-1], 0.6)
+    assert threshold == reversed_threshold

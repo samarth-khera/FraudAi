@@ -20,6 +20,7 @@ from app.db.models import (
     AccountReviewStatusModel,
     AuditEventModel,
     CaseTracePathModel,
+    CaseInvestigationSnapshotModel,
     FraudCaseModel,
     TransactionModel,
     utc_now,
@@ -288,9 +289,30 @@ class SqlCaseRepository:
         self.db.refresh(existing)
         return _model_to_account(existing)
 
+    def get_snapshot_info(self, case_id: str) -> Optional[dict]:
+        row = self.db.query(CaseInvestigationSnapshotModel.dataset_id, CaseInvestigationSnapshotModel.investigation_digest,
+                            CaseInvestigationSnapshotModel.created_at).filter_by(case_id=case_id).first()
+        return {"dataset_id": row[0], "investigation_digest": row[1], "saved_at": row[2]} if row else None
+
+    def get_snapshot_json(self, case_id: str) -> Optional[str]:
+        row = self.db.query(CaseInvestigationSnapshotModel.report_json).filter_by(case_id=case_id).first()
+        return row[0] if row else None
+
+    def get_case_accounts(self, case_id: str) -> list[Account]:
+        raw = self.get_snapshot_json(case_id)
+        if raw is not None:
+            from app.services.saved_investigation import snapshot_accounts
+            return snapshot_accounts(raw)
+        return self.get_accounts()
+
     # ---------------- Transactions ----------------
     def get_transactions(self, case_id: Optional[str] = None) -> list[Transaction]:
-        # Return all transactions (or filtered by case if linkage/lineage matches)
+        if case_id is not None:
+            raw = self.get_snapshot_json(case_id)
+            if raw is not None:
+                from app.services.saved_investigation import snapshot_transactions
+                return snapshot_transactions(case_id, raw)
+        # Legacy cases retain their existing shared transaction store.
         q = self.db.query(TransactionModel).order_by(TransactionModel.timestamp)
         return [_model_to_transaction(t) for t in q.all()]
 
@@ -301,6 +323,8 @@ class SqlCaseRepository:
         case_id: Optional[str] = None,
         auth_context: Optional[Any] = None,
     ) -> list[Transaction]:
+        if case_id and self.get_snapshot_info(case_id):
+            raise DuplicateEntityError("snapshot_immutable", "Saved investigation evidence cannot be modified.")
         added: list[TransactionModel] = []
         try:
             for t in transactions:
@@ -458,7 +482,18 @@ class SqlCaseRepository:
             except Exception:
                 pass
 
-        if not (has_existing_rev or is_origin_involved or is_in_case_tx or is_in_trace):
+        snapshot = self.get_snapshot_json(case_id)
+        if snapshot is not None:
+            from app.services.saved_investigation import snapshot_transactions
+            edges = snapshot_transactions(case_id, snapshot)
+            valid_scope = any(account_id in (t.sender_account_id, t.receiver_account_id) for t in edges)
+            valid_ids = {t.transaction_id for t in edges}
+            if not set(supporting_transaction_ids or []).issubset(valid_ids):
+                raise EntityNotFoundError("transaction_not_in_case_scope", "A supporting transaction is not in the saved case.")
+        else:
+            valid_scope = has_existing_rev or is_origin_involved or is_in_case_tx or is_in_trace
+
+        if not valid_scope:
             raise EntityNotFoundError(
                 "account_not_in_case_scope",
                 f"Account '{account_id}' is not associated with Case '{case_id}'.",

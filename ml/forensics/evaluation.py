@@ -92,6 +92,24 @@ def pick_threshold(y, p, min_precision: float = 0.5) -> tuple[float, str]:
     return best, "F1-optimal validation threshold (precision target unreachable)"
 
 
+def pick_operating_threshold(y, p, min_precision: float = 0.5) -> tuple[float, str]:
+    """Select a new model's threshold over complete equal-score groups, exactly matching serving."""
+    y, p = np.asarray(y, dtype=int), np.asarray(p, dtype=float)
+    if len(y) == 0 or len(y) != len(p) or not np.isfinite(p).all() or not np.isin(y, [0, 1]).all():
+        raise ValueError("Expected nonempty binary labels and finite aligned scores")
+    order = np.argsort(-p, kind="mergesort")
+    scores, labels = p[order], y[order]
+    ends = np.flatnonzero(np.r_[scores[:-1] != scores[1:], True])
+    tp = np.cumsum(labels)[ends]
+    precision = tp / (ends + 1)
+    eligible = np.flatnonzero((precision >= min_precision) & (tp > 0))
+    if len(eligible):
+        return float(scores[ends[eligible[-1]]]), f"lowest tie-aware validation threshold with precision >= {min_precision:.0%}"
+    # Retain an explicit fallback for research. The promotion gate must reject it if precision is too low.
+    f1 = 2 * tp / (ends + 1 + y.sum())
+    return float(scores[ends[int(np.argmax(f1))]]), "F1-optimal tie-aware validation threshold (precision target unreachable)"
+
+
 def precision_at_threshold(y, p, threshold: float) -> dict:
     """Counts and precision exactly as the threshold is applied when serving (``p >= threshold``), so every row tied
     at the threshold is counted together. ``tied_at_threshold`` is the number of rows whose score equals it."""

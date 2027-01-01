@@ -179,3 +179,22 @@ class CaseTracePathModel(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
 
     case: Mapped["FraudCaseModel"] = relationship("FraudCaseModel", back_populates="trace_paths")
+
+
+class CaseInvestigationSnapshotModel(Base):
+    """Immutable, server-generated dynamic report belonging to one case.
+
+    Stored separately from the legacy shared transaction table: overlapping
+    investigations and dataset IDs must never mix their records.
+    """
+
+    __tablename__ = "case_investigation_snapshots"
+
+    case_id: Mapped[str] = mapped_column(
+        String(50), ForeignKey("fraud_cases.case_id", ondelete="RESTRICT"), primary_key=True
+    )
+    request_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    investigation_digest: Mapped[str] = mapped_column(String(64), nullable=False)
+    dataset_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    report_json: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)

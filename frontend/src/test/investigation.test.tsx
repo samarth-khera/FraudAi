@@ -297,6 +297,15 @@ describe('input-first investigation flow', () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it('passes a reported transfer from a shared link to the dynamic endpoint', async () => {
+    run.mockResolvedValueOnce(dyn(REPORT));
+    await openBrief('ACC-VIC', '&transaction=TX-123');
+    fireEvent.click(screen.getByRole('button', { name: 'Start fund investigation' }));
+    await screen.findByTestId('investigation-report');
+    expect(run.mock.calls[0][0]).toMatchObject({ reported_transaction_id: 'TX-123' });
+    expect(screen.getByTestId('location')).toHaveTextContent('transaction=TX-123');
+  });
+
   it('shows an honest loading state, then the report, with one request that does not wait for the AI', async () => {
     const d = deferred<DynamicReport>();
     run.mockReturnValueOnce(d.promise);

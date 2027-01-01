@@ -1,0 +1,1279 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "scikit_learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "trained_at": "2027-01-01T07:32:27Z",
+    "seed": 20261031
+  },
+  "data": "synthetic only; not evidence of real-bank fraud performance",
+  "training_ledger": {
+    "seed": 101,
+    "num_people": 9000,
+    "num_merchants": 700,
+    "num_employers": 60,
+    "num_cash_networks": 3,
+    "days": 120,
+    "start": "2026-01-01T00:00:00+00:00",
+    "include_held_out": false,
+    "instances": {
+      "direct": 45,
+      "chain": 45,
+      "multi_hop": 40,
+      "split": 35,
+      "consolidation": 25,
+      "circular": 20,
+      "multi_victim": 25,
+      "takeover": 40,
+      "lookalike": 60
+    },
+    "held_out_share": 0.35
+  },
+  "fresh_holdout_seed": 707,
+  "split": {
+    "transactions": "days 0\u201383 fit, 84\u2013101 validation",
+    "accounts": "scenario/account-group disjoint validation; point-in-time snapshots"
+  },
+  "policy": {
+    "min_ap_gain": 0.005,
+    "min_precision": 0.5,
+    "recall_tolerance": 0.02,
+    "fpr_no_increase": true,
+    "max_artifact_bytes": 5000000,
+    "max_batch_128_ms": 100.0,
+    "selection": "highest validation raw average precision among safety- and CPU-eligible candidates; fresh holdout may veto only"
+  },
+  "tasks": {
+    "transaction_model": {
+      "candidates": {
+        "served_champion": {
+          "version": "v3-transaction-1.0.0",
+          "family": "xgboost",
+          "validation": {
+            "metrics": {
+              "rows": 82339,
+              "positives": 297,
+              "tp": 286,
+              "fp": 258,
+              "fn": 11,
+              "tn": 81784,
+              "raw_pr_auc": 0.9412938345590036,
+              "calibrated_pr_auc": 0.9412938345590037,
+              "precision": 0.5257352941176471,
+              "recall": 0.9629629629629629,
+              "fpr": 0.0031447307476658295,
+              "brier": 0.0006733930204063654
+            },
+            "safety_slices": {},
+            "deployment": {
+              "artifact_bytes": 970576,
+              "p95_batch_128_ms": 71.16285574995798,
+              "batch_rows": 128
+            }
+          },
+          "fresh_holdout": {
+            "metrics": {
+              "rows": 120729,
+              "positives": 454,
+              "tp": 417,
+              "fp": 172,
+              "fn": 37,
+              "tn": 120103,
+              "raw_pr_auc": 0.9331704628019399,
+              "calibrated_pr_auc": 0.9331702422333459,
+              "precision": 0.7079796264855688,
+              "recall": 0.9185022026431718,
+              "fpr": 0.0014300561213884846,
+              "brier": 0.0008213769178837538
+            },
+            "safety_slices": {}
+          }
+        },
+        "logistic": {
+          "version": "benchmark-transaction_model-logistic",
+          "family": "logistic_regression",
+          "parameters": {
+            "C": 0.1,
+            "class_weight": "balanced"
+          },
+          "training_seconds": 8.17052247599986,
+          "validation": {
+            "metrics": {
+              "rows": 82339,
+              "positives": 297,
+              "tp": 154,
+              "fp": 154,
+              "fn": 143,
+              "tn": 81888,
+              "raw_pr_auc": 0.5176657234369736,
+              "calibrated_pr_auc": 0.5176657234369736,
+              "precision": 0.5,
+              "recall": 0.5185185185185185,
+              "fpr": 0.0018770873455059604,
+              "brier": 0.0029764762387847867
+            },
+            "safety_slices": {},
+            "deployment": {
+              "artifact_bytes": 6625,
+              "p95_batch_128_ms": 1.5479054500133316,
+              "batch_rows": 128
+            },
+            "gates": {
+              "pr_auc_gain": false,
+              "precision_target": false,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true,
+              "cpu_latency_budget": true,
+              "artifact_budget": true
+            }
+          },
+          "fresh_holdout": {
+            "metrics": {
+              "rows": 120729,
+              "positives": 454,
+              "tp": 179,
+              "fp": 206,
+              "fn": 275,
+              "tn": 120069,
+              "raw_pr_auc": 0.4156878879680901,
+              "calibrated_pr_auc": 0.41568788796809003,
+              "precision": 0.4649350649350649,
+              "recall": 0.394273127753304,
+              "fpr": 0.001712741633755976,
+              "brier": 0.0033335949101059095
+            },
+            "safety_slices": {},
+            "gates": {
+              "pr_auc_gain": false,
+              "precision_target": false,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": false
+            }
+          }
+        },
+        "xgboost_depth3": {
+          "version": "benchmark-transaction_model-xgboost_depth3",
+          "family": "xgboost",
+          "parameters": {
+            "objective": "binary:logistic",
+            "eval_metric": "aucpr",
+            "eta": 0.05,
+            "subsample": 0.8,
+            "colsample_bytree": 0.8,
+            "tree_method": "hist",
+            "seed": 20261031,
+            "nthread": 2,
+            "max_depth": 3,
+            "min_child_weight": 2,
+            "scale_pos_weight": 16.622453389277418
+          },
+          "training_seconds": 30.55946073999985,
+          "validation": {
+            "metrics": {
+              "rows": 82339,
+              "positives": 297,
+              "tp": 285,
+              "fp": 240,
+              "fn": 12,
+              "tn": 81802,
+              "raw_pr_auc": 0.9253036397014355,
+              "calibrated_pr_auc": 0.9197800255747292,
+              "precision": 0.5428571428571428,
+              "recall": 0.9595959595959596,
+              "fpr": 0.002925330928061237,
+              "brier": 0.0007441093627213908
+            },
+            "safety_slices": {},
+            "deployment": {
+              "artifact_bytes": 481674,
+              "p95_batch_128_ms": 1.8914670999606638,
+              "batch_rows": 128
+            },
+            "gates": {
+              "pr_auc_gain": false,
+              "precision_target": true,
+              "recall_not_materially_lower": true,
+              "fpr_not_higher": true,
+              "cpu_latency_budget": true,
+              "artifact_budget": true
+            }
+          },
+          "fresh_holdout": {
+            "metrics": {
+              "rows": 120729,
+              "positives": 454,
+              "tp": 401,
+              "fp": 125,
+              "fn": 53,
+              "tn": 120150,
+              "raw_pr_auc": 0.9215380430574893,
+              "calibrated_pr_auc": 0.8984374507132844,
+              "precision": 0.7623574144486692,
+              "recall": 0.8832599118942731,
+              "fpr": 0.0010392849719393059,
+              "brier": 0.0009894562866485362
+            },
+            "safety_slices": {},
+            "gates": {
+              "pr_auc_gain": false,
+              "precision_target": true,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true
+            }
+          }
+        },
+        "xgboost_depth5": {
+          "version": "benchmark-transaction_model-xgboost_depth5",
+          "family": "xgboost",
+          "parameters": {
+            "objective": "binary:logistic",
+            "eval_metric": "aucpr",
+            "eta": 0.05,
+            "subsample": 0.8,
+            "colsample_bytree": 0.8,
+            "tree_method": "hist",
+            "seed": 20261031,
+            "nthread": 2,
+            "max_depth": 5,
+            "min_child_weight": 5,
+            "scale_pos_weight": 16.622453389277418
+          },
+          "training_seconds": 16.129046605999974,
+          "validation": {
+            "metrics": {
+              "rows": 82339,
+              "positives": 297,
+              "tp": 287,
+              "fp": 287,
+              "fn": 10,
+              "tn": 81755,
+              "raw_pr_auc": 0.9461281025867685,
+              "calibrated_pr_auc": 0.9461280846635113,
+              "precision": 0.5,
+              "recall": 0.9663299663299664,
+              "fpr": 0.0034982082348065627,
+              "brier": 0.000657511583995074
+            },
+            "safety_slices": {},
+            "deployment": {
+              "artifact_bytes": 1037736,
+              "p95_batch_128_ms": 7.5517117999083885,
+              "batch_rows": 128
+            },
+            "gates": {
+              "pr_auc_gain": false,
+              "precision_target": false,
+              "recall_not_materially_lower": true,
+              "fpr_not_higher": false,
+              "cpu_latency_budget": true,
+              "artifact_budget": true
+            }
+          },
+          "fresh_holdout": {
+            "metrics": {
+              "rows": 120729,
+              "positives": 454,
+              "tp": 423,
+              "fp": 202,
+              "fn": 31,
+              "tn": 120073,
+              "raw_pr_auc": 0.9428401177348634,
+              "calibrated_pr_auc": 0.9428401177348631,
+              "precision": 0.6768,
+              "recall": 0.9317180616740088,
+              "fpr": 0.0016794845146539182,
+              "brier": 0.0007589587476104498
+            },
+            "safety_slices": {},
+            "gates": {
+              "pr_auc_gain": true,
+              "precision_target": false,
+              "recall_not_materially_lower": true,
+              "fpr_not_higher": false
+            }
+          }
+        },
+        "deep_mlp_32_16": {
+          "version": "benchmark-transaction_model-deep_mlp_32_16",
+          "family": "deep_mlp",
+          "parameters": {
+            "hidden_layers": [
+              32,
+              16
+            ],
+            "train_negative_positive_cap": 45,
+            "weighting": "sqrt(negative/positive)",
+            "max_epochs": 40,
+            "epochs": 40,
+            "convergence_warning": true
+          },
+          "training_seconds": 11.793333960999917,
+          "validation": {
+            "metrics": {
+              "rows": 82339,
+              "positives": 297,
+              "tp": 246,
+              "fp": 142,
+              "fn": 51,
+              "tn": 81900,
+              "raw_pr_auc": 0.8177672228250973,
+              "calibrated_pr_auc": 0.8101188340838468,
+              "precision": 0.634020618556701,
+              "recall": 0.8282828282828283,
+              "fpr": 0.0017308207991028985,
+              "brier": 0.001266495833323345
+            },
+            "safety_slices": {},
+            "deployment": {
+              "artifact_bytes": 50184,
+              "p95_batch_128_ms": 1.3306081999644446,
+              "batch_rows": 128
+            },
+            "gates": {
+              "pr_auc_gain": false,
+              "precision_target": true,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true,
+              "cpu_latency_budget": true,
+              "artifact_budget": true
+            }
+          },
+          "fresh_holdout": {
+            "metrics": {
+              "rows": 120729,
+              "positives": 454,
+              "tp": 360,
+              "fp": 341,
+              "fn": 94,
+              "tn": 119934,
+              "raw_pr_auc": 0.7641308940700151,
+              "calibrated_pr_auc": 0.7389770496378406,
+              "precision": 0.5135520684736091,
+              "recall": 0.7929515418502202,
+              "fpr": 0.002835169403450426,
+              "brier": 0.0016601879678929462
+            },
+            "safety_slices": {},
+            "gates": {
+              "pr_auc_gain": false,
+              "precision_target": false,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": false
+            }
+          }
+        },
+        "deep_mlp_64_32_16": {
+          "version": "benchmark-transaction_model-deep_mlp_64_32_16",
+          "family": "deep_mlp",
+          "parameters": {
+            "hidden_layers": [
+              64,
+              32,
+              16
+            ],
+            "train_negative_positive_cap": 45,
+            "weighting": "sqrt(negative/positive)",
+            "max_epochs": 40,
+            "epochs": 40,
+            "convergence_warning": true
+          },
+          "training_seconds": 16.017504938000002,
+          "validation": {
+            "metrics": {
+              "rows": 82339,
+              "positives": 297,
+              "tp": 248,
+              "fp": 164,
+              "fn": 49,
+              "tn": 81878,
+              "raw_pr_auc": 0.7968705985898366,
+              "calibrated_pr_auc": 0.7843182306316597,
+              "precision": 0.6019417475728155,
+              "recall": 0.835016835016835,
+              "fpr": 0.0019989761341751787,
+              "brier": 0.001375484135172774
+            },
+            "safety_slices": {},
+            "deployment": {
+              "artifact_bytes": 123548,
+              "p95_batch_128_ms": 1.4021020000200224,
+              "batch_rows": 128
+            },
+            "gates": {
+              "pr_auc_gain": false,
+              "precision_target": true,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true,
+              "cpu_latency_budget": true,
+              "artifact_budget": true
+            }
+          },
+          "fresh_holdout": {
+            "metrics": {
+              "rows": 120729,
+              "positives": 454,
+              "tp": 365,
+              "fp": 146,
+              "fn": 89,
+              "tn": 120129,
+              "raw_pr_auc": 0.8406455503154473,
+              "calibrated_pr_auc": 0.8160429751149632,
+              "precision": 0.7142857142857143,
+              "recall": 0.8039647577092511,
+              "fpr": 0.0012138848472251092,
+              "brier": 0.0013420392448028906
+            },
+            "safety_slices": {},
+            "gates": {
+              "pr_auc_gain": false,
+              "precision_target": true,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true
+            }
+          }
+        }
+      },
+      "selected_on_validation": "served_champion",
+      "selection_frozen_before_fresh_holdout": true,
+      "decision": "retain_served_champion"
+    },
+    "account_model": {
+      "candidates": {
+        "served_champion": {
+          "version": "v3-account-1.0.0",
+          "family": "xgboost",
+          "validation": {
+            "metrics": {
+              "rows": 9656,
+              "positives": 446,
+              "tp": 396,
+              "fp": 1535,
+              "fn": 50,
+              "tn": 7675,
+              "raw_pr_auc": 0.7394068305688151,
+              "calibrated_pr_auc": 0.7394068305688153,
+              "precision": 0.20507509062661833,
+              "recall": 0.8878923766816144,
+              "fpr": 0.16666666666666666,
+              "brier": 0.030253339558839798
+            },
+            "safety_slices": {
+              "victim": {
+                "rows": 217,
+                "flagged": 31
+              },
+              "innocent_counterparty": {
+                "rows": 113,
+                "flagged": 15
+              },
+              "lookalike_legitimate": {
+                "rows": 48,
+                "flagged": 25
+              },
+              "ordinary": {
+                "rows": 7564,
+                "flagged": 1311
+              },
+              "secondary_victim": {
+                "rows": 20,
+                "flagged": 19
+              },
+              "short_history_negatives": {
+                "rows": 4695,
+                "flagged": 1139
+              },
+              "long_history_negatives": {
+                "rows": 2232,
+                "flagged": 182
+              }
+            },
+            "deployment": {
+              "artifact_bytes": 510992,
+              "p95_batch_128_ms": 18.13573789982001,
+              "batch_rows": 128
+            }
+          },
+          "fresh_holdout": {
+            "metrics": {
+              "rows": 10206,
+              "positives": 412,
+              "tp": 376,
+              "fp": 1577,
+              "fn": 36,
+              "tn": 8217,
+              "raw_pr_auc": 0.7668371413095504,
+              "calibrated_pr_auc": 0.7668371413095505,
+              "precision": 0.19252432155657961,
+              "recall": 0.912621359223301,
+              "fpr": 0.16101694915254236,
+              "brier": 0.026286136358976364
+            },
+            "safety_slices": {
+              "victim": {
+                "rows": 218,
+                "flagged": 32
+              },
+              "innocent_counterparty": {
+                "rows": 100,
+                "flagged": 7
+              },
+              "lookalike_legitimate": {
+                "rows": 38,
+                "flagged": 17
+              },
+              "ordinary": {
+                "rows": 8250,
+                "flagged": 1411
+              },
+              "secondary_victim": {
+                "rows": 13,
+                "flagged": 13
+              },
+              "short_history_negatives": {
+                "rows": 5005,
+                "flagged": 1225
+              },
+              "long_history_negatives": {
+                "rows": 2365,
+                "flagged": 167
+              }
+            }
+          }
+        },
+        "logistic": {
+          "version": "benchmark-account_model-logistic",
+          "family": "logistic_regression",
+          "parameters": {
+            "C": 0.1,
+            "class_weight": "balanced"
+          },
+          "training_seconds": 0.8160294649997013,
+          "validation": {
+            "metrics": {
+              "rows": 9656,
+              "positives": 446,
+              "tp": 297,
+              "fp": 111,
+              "fn": 149,
+              "tn": 9099,
+              "raw_pr_auc": 0.7518320676836978,
+              "calibrated_pr_auc": 0.7387665390403283,
+              "precision": 0.7279411764705882,
+              "recall": 0.6659192825112108,
+              "fpr": 0.012052117263843648,
+              "brier": 0.018761028745641898
+            },
+            "safety_slices": {
+              "victim": {
+                "rows": 217,
+                "flagged": 0
+              },
+              "innocent_counterparty": {
+                "rows": 113,
+                "flagged": 1
+              },
+              "lookalike_legitimate": {
+                "rows": 48,
+                "flagged": 7
+              },
+              "ordinary": {
+                "rows": 7564,
+                "flagged": 91
+              },
+              "secondary_victim": {
+                "rows": 20,
+                "flagged": 14
+              },
+              "short_history_negatives": {
+                "rows": 4695,
+                "flagged": 35
+              },
+              "long_history_negatives": {
+                "rows": 2232,
+                "flagged": 50
+              }
+            },
+            "deployment": {
+              "artifact_bytes": 9558,
+              "p95_batch_128_ms": 1.9344541998634668,
+              "batch_rows": 128
+            },
+            "gates": {
+              "pr_auc_gain": true,
+              "precision_target": true,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true,
+              "victim_not_worse": true,
+              "innocent_counterparty_not_worse": true,
+              "lookalike_legitimate_not_worse": true,
+              "ordinary_not_worse": true,
+              "secondary_victim_not_worse": true,
+              "short_history_negatives_not_worse": true,
+              "long_history_negatives_not_worse": true,
+              "cpu_latency_budget": true,
+              "artifact_budget": true
+            }
+          },
+          "fresh_holdout": {
+            "metrics": {
+              "rows": 10206,
+              "positives": 412,
+              "tp": 239,
+              "fp": 50,
+              "fn": 173,
+              "tn": 9744,
+              "raw_pr_auc": 0.7499378808160452,
+              "calibrated_pr_auc": 0.7177716454896799,
+              "precision": 0.8269896193771626,
+              "recall": 0.5800970873786407,
+              "fpr": 0.005105166428425566,
+              "brier": 0.01820226713790567
+            },
+            "safety_slices": {
+              "victim": {
+                "rows": 218,
+                "flagged": 0
+              },
+              "innocent_counterparty": {
+                "rows": 100,
+                "flagged": 1
+              },
+              "lookalike_legitimate": {
+                "rows": 38,
+                "flagged": 2
+              },
+              "ordinary": {
+                "rows": 8250,
+                "flagged": 41
+              },
+              "secondary_victim": {
+                "rows": 13,
+                "flagged": 5
+              },
+              "short_history_negatives": {
+                "rows": 5005,
+                "flagged": 18
+              },
+              "long_history_negatives": {
+                "rows": 2365,
+                "flagged": 19
+              }
+            },
+            "gates": {
+              "pr_auc_gain": false,
+              "precision_target": true,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true,
+              "victim_not_worse": true,
+              "innocent_counterparty_not_worse": true,
+              "lookalike_legitimate_not_worse": true,
+              "ordinary_not_worse": true,
+              "secondary_victim_not_worse": true,
+              "short_history_negatives_not_worse": true,
+              "long_history_negatives_not_worse": true
+            }
+          }
+        },
+        "xgboost_depth3": {
+          "version": "benchmark-account_model-xgboost_depth3",
+          "family": "xgboost",
+          "parameters": {
+            "objective": "binary:logistic",
+            "eval_metric": "aucpr",
+            "eta": 0.05,
+            "subsample": 0.8,
+            "colsample_bytree": 0.8,
+            "tree_method": "hist",
+            "seed": 20261031,
+            "nthread": 2,
+            "max_depth": 3,
+            "min_child_weight": 2,
+            "scale_pos_weight": 5.195869954036221
+          },
+          "training_seconds": 1.7840518719999636,
+          "validation": {
+            "metrics": {
+              "rows": 9656,
+              "positives": 446,
+              "tp": 380,
+              "fp": 311,
+              "fn": 66,
+              "tn": 8899,
+              "raw_pr_auc": 0.8373674521774305,
+              "calibrated_pr_auc": 0.8292273827495076,
+              "precision": 0.5499276410998553,
+              "recall": 0.852017937219731,
+              "fpr": 0.03376764386536373,
+              "brier": 0.015075655078751323
+            },
+            "safety_slices": {
+              "victim": {
+                "rows": 217,
+                "flagged": 13
+              },
+              "innocent_counterparty": {
+                "rows": 113,
+                "flagged": 12
+              },
+              "lookalike_legitimate": {
+                "rows": 48,
+                "flagged": 11
+              },
+              "ordinary": {
+                "rows": 7564,
+                "flagged": 257
+              },
+              "secondary_victim": {
+                "rows": 20,
+                "flagged": 18
+              },
+              "short_history_negatives": {
+                "rows": 4695,
+                "flagged": 82
+              },
+              "long_history_negatives": {
+                "rows": 2232,
+                "flagged": 136
+              }
+            },
+            "deployment": {
+              "artifact_bytes": 475912,
+              "p95_batch_128_ms": 2.2753933498961483,
+              "batch_rows": 128
+            },
+            "gates": {
+              "pr_auc_gain": true,
+              "precision_target": true,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true,
+              "victim_not_worse": true,
+              "innocent_counterparty_not_worse": true,
+              "lookalike_legitimate_not_worse": true,
+              "ordinary_not_worse": true,
+              "secondary_victim_not_worse": true,
+              "short_history_negatives_not_worse": true,
+              "long_history_negatives_not_worse": true,
+              "cpu_latency_budget": true,
+              "artifact_budget": true
+            }
+          },
+          "fresh_holdout": {
+            "metrics": {
+              "rows": 10206,
+              "positives": 412,
+              "tp": 360,
+              "fp": 199,
+              "fn": 52,
+              "tn": 9595,
+              "raw_pr_auc": 0.8752027318930427,
+              "calibrated_pr_auc": 0.8579613600121245,
+              "precision": 0.6440071556350626,
+              "recall": 0.8737864077669902,
+              "fpr": 0.020318562385133757,
+              "brier": 0.012293876012591187
+            },
+            "safety_slices": {
+              "victim": {
+                "rows": 218,
+                "flagged": 6
+              },
+              "innocent_counterparty": {
+                "rows": 100,
+                "flagged": 2
+              },
+              "lookalike_legitimate": {
+                "rows": 38,
+                "flagged": 15
+              },
+              "ordinary": {
+                "rows": 8250,
+                "flagged": 170
+              },
+              "secondary_victim": {
+                "rows": 13,
+                "flagged": 11
+              },
+              "short_history_negatives": {
+                "rows": 5005,
+                "flagged": 66
+              },
+              "long_history_negatives": {
+                "rows": 2365,
+                "flagged": 77
+              }
+            },
+            "gates": {
+              "pr_auc_gain": true,
+              "precision_target": true,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true,
+              "victim_not_worse": true,
+              "innocent_counterparty_not_worse": true,
+              "lookalike_legitimate_not_worse": true,
+              "ordinary_not_worse": true,
+              "secondary_victim_not_worse": true,
+              "short_history_negatives_not_worse": true,
+              "long_history_negatives_not_worse": true
+            }
+          }
+        },
+        "xgboost_depth5": {
+          "version": "benchmark-account_model-xgboost_depth5",
+          "family": "xgboost",
+          "parameters": {
+            "objective": "binary:logistic",
+            "eval_metric": "aucpr",
+            "eta": 0.05,
+            "subsample": 0.8,
+            "colsample_bytree": 0.8,
+            "tree_method": "hist",
+            "seed": 20261031,
+            "nthread": 2,
+            "max_depth": 5,
+            "min_child_weight": 5,
+            "scale_pos_weight": 5.195869954036221
+          },
+          "training_seconds": 2.42188285300017,
+          "validation": {
+            "metrics": {
+              "rows": 9656,
+              "positives": 446,
+              "tp": 384,
+              "fp": 348,
+              "fn": 62,
+              "tn": 8862,
+              "raw_pr_auc": 0.843005004353478,
+              "calibrated_pr_auc": 0.8358139826520619,
+              "precision": 0.5245901639344263,
+              "recall": 0.8609865470852018,
+              "fpr": 0.03778501628664495,
+              "brier": 0.014819810176858362
+            },
+            "safety_slices": {
+              "victim": {
+                "rows": 217,
+                "flagged": 11
+              },
+              "innocent_counterparty": {
+                "rows": 113,
+                "flagged": 13
+              },
+              "lookalike_legitimate": {
+                "rows": 48,
+                "flagged": 10
+              },
+              "ordinary": {
+                "rows": 7564,
+                "flagged": 292
+              },
+              "secondary_victim": {
+                "rows": 20,
+                "flagged": 16
+              },
+              "short_history_negatives": {
+                "rows": 4695,
+                "flagged": 93
+              },
+              "long_history_negatives": {
+                "rows": 2232,
+                "flagged": 153
+              }
+            },
+            "deployment": {
+              "artifact_bytes": 1095388,
+              "p95_batch_128_ms": 2.841242500085172,
+              "batch_rows": 128
+            },
+            "gates": {
+              "pr_auc_gain": true,
+              "precision_target": true,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true,
+              "victim_not_worse": true,
+              "innocent_counterparty_not_worse": true,
+              "lookalike_legitimate_not_worse": true,
+              "ordinary_not_worse": true,
+              "secondary_victim_not_worse": true,
+              "short_history_negatives_not_worse": true,
+              "long_history_negatives_not_worse": true,
+              "cpu_latency_budget": true,
+              "artifact_budget": true
+            }
+          },
+          "fresh_holdout": {
+            "metrics": {
+              "rows": 10206,
+              "positives": 412,
+              "tp": 354,
+              "fp": 196,
+              "fn": 58,
+              "tn": 9598,
+              "raw_pr_auc": 0.8805617820119318,
+              "calibrated_pr_auc": 0.8671021109318342,
+              "precision": 0.6436363636363637,
+              "recall": 0.8592233009708737,
+              "fpr": 0.02001225239942822,
+              "brier": 0.011557338693906193
+            },
+            "safety_slices": {
+              "victim": {
+                "rows": 218,
+                "flagged": 10
+              },
+              "innocent_counterparty": {
+                "rows": 100,
+                "flagged": 2
+              },
+              "lookalike_legitimate": {
+                "rows": 38,
+                "flagged": 13
+              },
+              "ordinary": {
+                "rows": 8250,
+                "flagged": 165
+              },
+              "secondary_victim": {
+                "rows": 13,
+                "flagged": 11
+              },
+              "short_history_negatives": {
+                "rows": 5005,
+                "flagged": 58
+              },
+              "long_history_negatives": {
+                "rows": 2365,
+                "flagged": 83
+              }
+            },
+            "gates": {
+              "pr_auc_gain": true,
+              "precision_target": true,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true,
+              "victim_not_worse": true,
+              "innocent_counterparty_not_worse": true,
+              "lookalike_legitimate_not_worse": true,
+              "ordinary_not_worse": true,
+              "secondary_victim_not_worse": true,
+              "short_history_negatives_not_worse": true,
+              "long_history_negatives_not_worse": true
+            }
+          }
+        },
+        "deep_mlp_32_16": {
+          "version": "benchmark-account_model-deep_mlp_32_16",
+          "family": "deep_mlp",
+          "parameters": {
+            "hidden_layers": [
+              32,
+              16
+            ],
+            "train_negative_positive_cap": 45,
+            "weighting": "sqrt(negative/positive)",
+            "max_epochs": 40,
+            "epochs": 40,
+            "convergence_warning": true
+          },
+          "training_seconds": 4.302257946000282,
+          "validation": {
+            "metrics": {
+              "rows": 9656,
+              "positives": 446,
+              "tp": 374,
+              "fp": 333,
+              "fn": 72,
+              "tn": 8877,
+              "raw_pr_auc": 0.8285197200869027,
+              "calibrated_pr_auc": 0.8212392732710054,
+              "precision": 0.5289957567185289,
+              "recall": 0.8385650224215246,
+              "fpr": 0.03615635179153094,
+              "brier": 0.015079487134771056
+            },
+            "safety_slices": {
+              "victim": {
+                "rows": 217,
+                "flagged": 11
+              },
+              "innocent_counterparty": {
+                "rows": 113,
+                "flagged": 12
+              },
+              "lookalike_legitimate": {
+                "rows": 48,
+                "flagged": 7
+              },
+              "ordinary": {
+                "rows": 7564,
+                "flagged": 276
+              },
+              "secondary_victim": {
+                "rows": 20,
+                "flagged": 16
+              },
+              "short_history_negatives": {
+                "rows": 4695,
+                "flagged": 89
+              },
+              "long_history_negatives": {
+                "rows": 2232,
+                "flagged": 134
+              }
+            },
+            "deployment": {
+              "artifact_bytes": 43026,
+              "p95_batch_128_ms": 1.1441265000030398,
+              "batch_rows": 128
+            },
+            "gates": {
+              "pr_auc_gain": true,
+              "precision_target": true,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true,
+              "victim_not_worse": true,
+              "innocent_counterparty_not_worse": true,
+              "lookalike_legitimate_not_worse": true,
+              "ordinary_not_worse": true,
+              "secondary_victim_not_worse": true,
+              "short_history_negatives_not_worse": true,
+              "long_history_negatives_not_worse": true,
+              "cpu_latency_budget": true,
+              "artifact_budget": true
+            }
+          },
+          "fresh_holdout": {
+            "metrics": {
+              "rows": 10206,
+              "positives": 412,
+              "tp": 336,
+              "fp": 236,
+              "fn": 76,
+              "tn": 9558,
+              "raw_pr_auc": 0.8271516727967524,
+              "calibrated_pr_auc": 0.8124914063698796,
+              "precision": 0.5874125874125874,
+              "recall": 0.8155339805825242,
+              "fpr": 0.024096385542168676,
+              "brier": 0.014168724717025162
+            },
+            "safety_slices": {
+              "victim": {
+                "rows": 218,
+                "flagged": 12
+              },
+              "innocent_counterparty": {
+                "rows": 100,
+                "flagged": 4
+              },
+              "lookalike_legitimate": {
+                "rows": 38,
+                "flagged": 6
+              },
+              "ordinary": {
+                "rows": 8250,
+                "flagged": 210
+              },
+              "secondary_victim": {
+                "rows": 13,
+                "flagged": 12
+              },
+              "short_history_negatives": {
+                "rows": 5005,
+                "flagged": 73
+              },
+              "long_history_negatives": {
+                "rows": 2365,
+                "flagged": 91
+              }
+            },
+            "gates": {
+              "pr_auc_gain": true,
+              "precision_target": true,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true,
+              "victim_not_worse": true,
+              "innocent_counterparty_not_worse": true,
+              "lookalike_legitimate_not_worse": true,
+              "ordinary_not_worse": true,
+              "secondary_victim_not_worse": true,
+              "short_history_negatives_not_worse": true,
+              "long_history_negatives_not_worse": true
+            }
+          }
+        },
+        "deep_mlp_64_32_16": {
+          "version": "benchmark-account_model-deep_mlp_64_32_16",
+          "family": "deep_mlp",
+          "parameters": {
+            "hidden_layers": [
+              64,
+              32,
+              16
+            ],
+            "train_negative_positive_cap": 45,
+            "weighting": "sqrt(negative/positive)",
+            "max_epochs": 40,
+            "epochs": 40,
+            "convergence_warning": true
+          },
+          "training_seconds": 6.5424705969999195,
+          "validation": {
+            "metrics": {
+              "rows": 9656,
+              "positives": 446,
+              "tp": 370,
+              "fp": 263,
+              "fn": 76,
+              "tn": 8947,
+              "raw_pr_auc": 0.8235239663142723,
+              "calibrated_pr_auc": 0.8149124156645265,
+              "precision": 0.584518167456556,
+              "recall": 0.8295964125560538,
+              "fpr": 0.028555917480998914,
+              "brier": 0.015491646389325972
+            },
+            "safety_slices": {
+              "victim": {
+                "rows": 217,
+                "flagged": 8
+              },
+              "innocent_counterparty": {
+                "rows": 113,
+                "flagged": 11
+              },
+              "lookalike_legitimate": {
+                "rows": 48,
+                "flagged": 2
+              },
+              "ordinary": {
+                "rows": 7564,
+                "flagged": 225
+              },
+              "secondary_victim": {
+                "rows": 20,
+                "flagged": 12
+              },
+              "short_history_negatives": {
+                "rows": 4695,
+                "flagged": 51
+              },
+              "long_history_negatives": {
+                "rows": 2232,
+                "flagged": 127
+              }
+            },
+            "deployment": {
+              "artifact_bytes": 108272,
+              "p95_batch_128_ms": 1.6738635499450538,
+              "batch_rows": 128
+            },
+            "gates": {
+              "pr_auc_gain": true,
+              "precision_target": true,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true,
+              "victim_not_worse": true,
+              "innocent_counterparty_not_worse": true,
+              "lookalike_legitimate_not_worse": true,
+              "ordinary_not_worse": true,
+              "secondary_victim_not_worse": true,
+              "short_history_negatives_not_worse": true,
+              "long_history_negatives_not_worse": true,
+              "cpu_latency_budget": true,
+              "artifact_budget": true
+            }
+          },
+          "fresh_holdout": {
+            "metrics": {
+              "rows": 10206,
+              "positives": 412,
+              "tp": 330,
+              "fp": 188,
+              "fn": 82,
+              "tn": 9606,
+              "raw_pr_auc": 0.8330728983360621,
+              "calibrated_pr_auc": 0.8157804938114923,
+              "precision": 0.637065637065637,
+              "recall": 0.8009708737864077,
+              "fpr": 0.01919542577088013,
+              "brier": 0.012769277348883022
+            },
+            "safety_slices": {
+              "victim": {
+                "rows": 218,
+                "flagged": 13
+              },
+              "innocent_counterparty": {
+                "rows": 100,
+                "flagged": 7
+              },
+              "lookalike_legitimate": {
+                "rows": 38,
+                "flagged": 3
+              },
+              "ordinary": {
+                "rows": 8250,
+                "flagged": 158
+              },
+              "secondary_victim": {
+                "rows": 13,
+                "flagged": 8
+              },
+              "short_history_negatives": {
+                "rows": 5005,
+                "flagged": 54
+              },
+              "long_history_negatives": {
+                "rows": 2365,
+                "flagged": 78
+              }
+            },
+            "gates": {
+              "pr_auc_gain": true,
+              "precision_target": true,
+              "recall_not_materially_lower": false,
+              "fpr_not_higher": true,
+              "victim_not_worse": true,
+              "innocent_counterparty_not_worse": true,
+              "lookalike_legitimate_not_worse": true,
+              "ordinary_not_worse": true,
+              "secondary_victim_not_worse": true,
+              "short_history_negatives_not_worse": true,
+              "long_history_negatives_not_worse": true
+            }
+          }
+        }
+      },
+      "selected_on_validation": "served_champion",
+      "selection_frozen_before_fresh_holdout": true,
+      "decision": "retain_served_champion"
+    }
+  },
+  "frozen_validation_sha256": "6a55409c8a4646df28a9436daaa8fbc1d6527ecafce5eedf637c8e8471c53ca9",
+  "fresh_holdout": {
+    "seed": 707,
+    "num_people": 2400,
+    "num_merchants": 180,
+    "num_employers": 20,
+    "num_cash_networks": 3,
+    "days": 120,
+    "start": "2026-01-01T00:00:00+00:00",
+    "include_held_out": true,
+    "instances": {
+      "direct": 8,
+      "chain": 12,
+      "multi_hop": 10,
+      "split": 7,
+      "consolidation": 6,
+      "circular": 4,
+      "multi_victim": 8,
+      "takeover": 8,
+      "lookalike": 10
+    },
+    "held_out_share": 0.35
+  },
+  "runtime_seconds": 310.32
+}

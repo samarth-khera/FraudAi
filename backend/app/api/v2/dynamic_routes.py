@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import logging
+import os
 import threading
 import time
 from datetime import timedelta
@@ -12,6 +13,11 @@ from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
+from app.api.v2.saved_case_schemas import SaveInvestigationRequest, SaveInvestigationResponse
+from app.api.auth import AuthContext, verify_write_permission
+from app.db.session import get_db
+from app.services.saved_investigation import existing_case, save_case
+
 
 try:
     from app.api.v2.dynamic_schemas import DatasetId, DatasetSummary, DynamicInvestigationRequest, DynamicInvestigationResponse
@@ -25,7 +31,7 @@ try:
     from app.intelligence.features import MIN_ACCOUNT_TRANSACTIONS
     from app.services.v2 import ai_analyst, data_source
     from app.services.v2.formatting import inr
-    from app.services.v2.investigation import AccountNotFound, InvestigationService
+    from app.services.v2.investigation import AccountNotFound, InvestigationService, ReportedTransactionNotFound
 except ModuleNotFoundError:
     from backend.app.api.v2.dynamic_schemas import DatasetId, DatasetSummary, DynamicInvestigationRequest, DynamicInvestigationResponse
     from backend.app.api.v2.investigation_schemas import DataSourceInfo, InvestigationExplanationResponse
@@ -38,7 +44,7 @@ except ModuleNotFoundError:
     from backend.app.intelligence.features import MIN_ACCOUNT_TRANSACTIONS
     from backend.app.services.v2 import ai_analyst, data_source
     from backend.app.services.v2.formatting import inr
-    from backend.app.services.v2.investigation import AccountNotFound, InvestigationService
+    from backend.app.services.v2.investigation import AccountNotFound, InvestigationService, ReportedTransactionNotFound
 
 logger = logging.getLogger("fraudshield.v2.dynamic")
 router = APIRouter()
@@ -213,6 +219,9 @@ async def _dynamic(fn, req, db, registry):
         return await fn(req, db, registry)
     except AccountNotFound:
         raise _not_found(req.account_id, req.dataset_id)
+    except ReportedTransactionNotFound:
+        raise HTTPException(status_code=404, detail={"code": "reported_transaction_not_found",
+            "message": "The reported transaction is not an outgoing transfer of this account in the selected dataset."})
     except data_source.DataSourceUnavailable as exc:
         raise _unavailable(exc)
     except HTTPException:
@@ -223,19 +232,48 @@ async def _dynamic(fn, req, db, registry):
                             detail={"code": "investigation_failed", "message": "The investigation could not be completed. No report was produced."})
 
 
-def _require_account(registry: DatasetRegistry, dataset_id: str, account_id: str, demo_db: Session) -> None:
+def _require_account(registry: DatasetRegistry, dataset_id: str, account_id: str, demo_db: Session, reported_transaction_id: str | None = None) -> None:
     """Raises AccountNotFound (404) or DataSourceUnavailable (503); one indexed lookup, nothing computed."""
     s = _session(registry, dataset_id, demo_db)
     try:
         if s.scalar(select(AccountModel.account_id).where(AccountModel.account_id == account_id)) is None:
             raise AccountNotFound(account_id)
+        if reported_transaction_id is not None and s.scalar(select(TransactionModel.transaction_id).where(
+            TransactionModel.transaction_id == reported_transaction_id, TransactionModel.origin_account_id == account_id
+        )) is None:
+            raise ReportedTransactionNotFound(reported_transaction_id)
     finally:
         if s is not demo_db:
             s.close()
 
 
+def _investigation_capacity() -> int:
+    """A small, explicit per-process CPU concurrency budget for hosted demos."""
+    try:
+        return max(1, min(4, int(os.getenv("FRAUDSHIELD_MAX_CONCURRENT_INVESTIGATIONS", "2"))))
+    except ValueError:
+        return 2
+
+
+_compute_slots = threading.BoundedSemaphore(_investigation_capacity())
+
+
+def _compute_guarded(registry, db, req):
+    # Do not queue arbitrarily many costly forensic computations in a free-tier worker.
+    # The slot is released inside the worker even when a browser disconnects.
+    if not _compute_slots.acquire(blocking=False):
+        raise HTTPException(status_code=429, detail={
+            "code": "investigation_busy",
+            "message": "The investigation server is busy. Please wait a moment and try again.",
+        })
+    try:
+        return DynamicInvestigation.compute(registry, db, req)
+    finally:
+        _compute_slots.release()
+
+
 async def _run(req: DynamicInvestigationRequest, db, registry, provider=None) -> DynamicInvestigationResponse:
-    out, base, clock = await run_in_threadpool(DynamicInvestigation.compute, registry, db, req)
+    out, base, clock = await run_in_threadpool(_compute_guarded, registry, db, req)
     if req.ai_explanation == "separate":
         # 'deferred' only when the explanation request could produce one; otherwise the analyst's real state now, so the
         # client does not send a second request that recomputes the whole investigation for nothing.
@@ -249,13 +287,13 @@ async def _run(req: DynamicInvestigationRequest, db, registry, provider=None) ->
 async def _explain(req: DynamicInvestigationRequest, db, registry, provider=None) -> InvestigationExplanationResponse:
     clock = time.perf_counter()
     # An unknown account is a 404 whatever the AI state.
-    await run_in_threadpool(_require_account, registry, req.dataset_id, req.account_id, db)
+    await run_in_threadpool(_require_account, registry, req.dataset_id, req.account_id, db, req.reported_transaction_id)
     early = ai_analyst.precheck(None, provider)
     if early is not None:
         # Nothing could be explained, so the investigation is not recomputed. No report was explained, hence no digest.
         return InvestigationExplanationResponse(account_id=req.account_id, report_digest="", data_as_of=None,
                                                 duration_ms=int((time.perf_counter() - clock) * 1000), ai_analysis=early)
-    out, base, _ = await run_in_threadpool(DynamicInvestigation.compute, registry, db, req)
+    out, base, _ = await run_in_threadpool(_compute_guarded, registry, db, req)
     ai = await ai_analyst.analyze(base, provider, dynamic=out)
     return InvestigationExplanationResponse(account_id=base["victim"]["account_id"], report_digest=base["report_digest"],
                                             data_as_of=base["data_source"]["data_as_of"],
@@ -280,3 +318,20 @@ async def run_dynamic_investigation(req: DynamicInvestigationRequest, db: Sessio
 async def explain_dynamic_investigation(req: DynamicInvestigationRequest, db: Session = Depends(get_v2_db),
                                         registry: DatasetRegistry = Depends(get_dataset_registry)) -> InvestigationExplanationResponse:
     return await _dynamic(_explain, req, db, registry)
+
+
+@router.post("/dynamic-investigations/save-case", response_model=SaveInvestigationResponse,
+             status_code=201, summary="Save a verified synthetic investigation as a case")
+async def save_dynamic_case(req: SaveInvestigationRequest,
+                            auth: AuthContext = Depends(verify_write_permission),
+                            case_db: Session = Depends(get_db),
+                            db: Session = Depends(get_v2_db),
+                            registry: DatasetRegistry = Depends(get_dataset_registry)) -> SaveInvestigationResponse:
+    # The browser sends the request/digest only, never evidence or model outputs.
+    # Replays succeed without recomputing even if the ledger later changes.
+    prior = await run_in_threadpool(existing_case, case_db, req)
+    if prior:
+        return prior
+    computation = req.investigation.model_copy(update={"ai_explanation": "separate"})
+    report = await _dynamic(_run, computation, db, registry)
+    return await run_in_threadpool(save_case, case_db, req, report, auth)

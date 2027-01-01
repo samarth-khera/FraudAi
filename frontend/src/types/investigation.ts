@@ -3,6 +3,8 @@ import { V2AccountAssessmentResponse, V2AccountMLAssessmentResponse } from './v2
 
 export interface InvestigationRequest {
   account_id: string;
+  /** Dynamic investigation only: focus on an investigator-reported outgoing transfer. */
+  reported_transaction_id?: string;
   start_date?: string | null;
   end_date?: string | null;
   max_depth?: number;
