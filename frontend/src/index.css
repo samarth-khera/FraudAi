@@ -1,14 +1,10 @@
 @import "tailwindcss";
 
 /*
- * FraudShield design system.
- *
- * Lavender-ice canvas, white floating surfaces, charcoal ink. Two accents: indigo-violet (iris) and blue (ice). The
- * violet-to-blue gradient means "money in motion" and is reserved for fund-trail connectors, the primary action and the
- * "you are here" marker in navigation, so it keeps that meaning instead of decorating.
- *
- * Semantic colour is used only for meaning: green for verified or validated states, amber for caution and review, red
- * for genuinely severe states, slate for unknown or unavailable. No colour on its own implies guilt or an action.
+ * Shared FraudShield workspace design system: the public homepage’s white,
+ * deep navy and electric blue, with yellow reserved for brand emphasis.
+ * Existing token names are retained to keep every workspace feature aligned.
+ * Green, amber and red continue to convey evidence/status meaning only.
  */
 @theme {
   --font-sans: 'Schibsted Grotesk', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -16,31 +12,33 @@
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Canvas and surfaces */
-  --color-canvas: #F5F6FF;
-  --color-canvas-2: #EEF1FE;
+  --color-canvas: #FFFFFF;
+  --color-canvas-2: #F5F5F7;
   --color-panel: #FFFFFF;
-  --color-well: #F7F8FD;
-  --color-well-strong: #EEF0F8;
-  --color-line: #E5E7F2;
-  --color-line-strong: #D5D9E8;
+  --color-well: #F7F7FA;
+  --color-well-strong: #F0F0F4;
+  --color-line: #E9E8EF;
+  --color-line-strong: #D5D4E0;
 
   /* Ink */
-  --color-ink: #17182B;
-  --color-ink-soft: #34374E;
-  --color-mute: #575E7D;
-  --color-faint: #646A88;
+  --color-ink: #050038;
+  --color-ink-soft: #302D52;
+  --color-mute: #5F5C80;
+  --color-faint: #6C6989;
 
   /* Accents */
-  --color-iris: #6558E8;
-  --color-iris-deep: #4B3DD0;
-  --color-iris-soft: #EEEBFF;
-  --color-iris-wash: #F6F4FF;
-  --color-iris-line: #D8D1FF;
-  --color-ice: #4385F5;
-  --color-ice-deep: #1F5FCF;
-  --color-ice-soft: #E8F1FF;
-  --color-ice-line: #C8DAFA;
-  --color-info: #1E46B4;
+  --color-iris: #4262FF;
+  --color-iris-deep: #2949DC;
+  --color-iris-soft: #EDF0FF;
+  --color-iris-wash: #F5F6FC;
+  --color-iris-line: #CED6FF;
+  --color-ice: #007DA8;
+  --color-ice-deep: #005E80;
+  --color-ice-soft: #E7F4F8;
+  --color-ice-line: #BDDFEB;
+  --color-info: #2543B8;
+  --color-brand-yellow: #FFD02F;
+  --color-brand-yellow-soft: #FFF6CD;
 
   /* Meaning: verified, caution, severe */
   --color-ok: #157A42;
@@ -68,11 +66,11 @@
   --color-sev-low-soft: #F1F3F8;
   --color-sev-low-line: #DCE1EB;
 
-  /* Depth: hairline first, then a soft lavender-tinted lift. */
-  --shadow-xs: 0 1px 2px rgba(23, 24, 43, 0.05);
-  --shadow-float: 0 1px 2px rgba(23, 24, 43, 0.04), 0 10px 28px -14px rgba(76, 64, 160, 0.2);
-  --shadow-lift: 0 2px 6px rgba(23, 24, 43, 0.05), 0 24px 48px -24px rgba(76, 64, 160, 0.36);
-  --shadow-pop: 0 2px 8px rgba(23, 24, 43, 0.06), 0 18px 48px -16px rgba(40, 34, 110, 0.32);
+  /* Quiet borders and subtle navy shadows. */
+  --shadow-xs: 0 1px 2px rgba(5,0,56, 0.05);
+  --shadow-float: 0 1px 2px rgba(5,0,56, 0.04), 0 5px 20px -12px rgba(5, 0, 56, 0.20);
+  --shadow-lift: 0 2px 6px rgba(5,0,56, 0.05), 0 14px 34px -20px rgba(5, 0, 56, 0.27);
+  --shadow-pop: 0 2px 8px rgba(5,0,56, 0.06), 0 16px 40px -16px rgba(5, 0, 56, 0.28);
 
   --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -83,14 +81,14 @@
 @layer base {
   :root {
     /* Legacy variable names kept for components that read them directly. */
-    --v2-canvas: #F5F6FF;
+    --v2-canvas: #FFFFFF;
     --v2-surface: #FFFFFF;
-    --v2-recessed: #F7F8FD;
-    --v2-border: #E5E7F2;
-    --v2-orange: #6558E8;
-    --v2-text: #17182B;
-    --v2-muted: #575E7D;
-    --v2-subtle: #646A88;
+    --v2-recessed: #F7F7FA;
+    --v2-border: #E9E8EF;
+    --v2-orange: #4262FF;
+    --v2-text: #050038;
+    --v2-muted: #5F5C80;
+    --v2-subtle: #6C6989;
     --sidebar-w: 264px;
     color-scheme: light;
   }
@@ -112,20 +110,6 @@
     font-feature-settings: 'ss01' on;
   }
 
-  /* The canvas light: a violet wash from the top left and an ice-blue one from the top right. Fixed on its own layer so
-     scrolling never repaints it. */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(1100px 520px at 12% -12%, rgba(101, 88, 232, 0.11), transparent 62%),
-      radial-gradient(900px 460px at 96% -8%, rgba(67, 133, 245, 0.1), transparent 60%),
-      linear-gradient(180deg, #F5F6FF 0%, #F2F4FF 100%);
-  }
-
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
     letter-spacing: -0.015em;
@@ -144,7 +128,7 @@
   }
 
   ::selection {
-    background: rgba(101, 88, 232, 0.18);
+    background: rgba(66,98,255, 0.18);
   }
 }
 
@@ -158,22 +142,22 @@
 /* ------------------------------------------------------------------ type scale */
 .page-title {
   font-family: var(--font-display);
-  font-size: 1.75rem;
+  font-size: 1.875rem;
   line-height: 1.15;
   font-weight: 700;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.028em;
   color: var(--color-ink);
 }
 
 @media (min-width: 640px) {
   .page-title {
-    font-size: 2rem;
+    font-size: 2.375rem;
   }
 }
 
 .section-title {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   line-height: 1.3;
   font-weight: 700;
   letter-spacing: -0.015em;
@@ -181,14 +165,14 @@
 }
 
 .card-title {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.35;
   font-weight: 600;
   color: var(--color-ink);
 }
 
 .lede {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.6;
   color: var(--color-mute);
 }
@@ -212,12 +196,12 @@
 .panel {
   background: var(--color-panel);
   border: 1px solid var(--color-line);
-  border-radius: 1rem;
+  border-radius: 0.75rem;
   box-shadow: var(--shadow-float);
 }
 
 .panel-quiet {
-  background: rgba(255, 255, 255, 0.66);
+  background: var(--color-panel);
   border: 1px solid var(--color-line);
   border-radius: 0.875rem;
 }
@@ -240,7 +224,7 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgba(246, 244, 255, 0.9) 0%, rgba(255, 255, 255, 0) 72px);
+  background: linear-gradient(180deg, #f7f7fa 0%, #fff 90px);
   pointer-events: none;
 }
 
@@ -251,7 +235,7 @@
 .fintech-card {
   background-color: var(--color-panel);
   border: 1px solid var(--color-line);
-  border-radius: 1rem;
+  border-radius: 0.75rem;
   box-shadow: var(--shadow-float);
 }
 
@@ -262,15 +246,15 @@
 }
 
 .forensic-panel-navy {
-  background: linear-gradient(160deg, #1F1D4D 0%, #18183A 100%);
-  border: 1px solid #2E2C66;
+  background: #050038;
+  border: 1px solid #302D52;
   border-radius: 0.875rem;
-  color: #F5F5FD;
+  color: #FFFFFF;
 }
 
 .navy-sidebar {
-  background-color: #17182B;
-  border-right: 1px solid #34374E;
+  background-color: #050038;
+  border-right: 1px solid #302D52;
 }
 
 .glass-card-hover,
@@ -284,7 +268,7 @@
 .card-interactive {
   background-color: var(--color-panel);
   border: 1px solid var(--color-line);
-  border-radius: 1rem;
+  border-radius: 0.75rem;
   box-shadow: var(--shadow-xs);
 }
 
@@ -304,8 +288,8 @@
 
 .blueprint-grid,
 .blueprint-grid-warm {
-  background-color: #F9F9FE;
-  background-image: radial-gradient(rgba(101, 88, 232, 0.12) 1px, transparent 1px);
+  background-color: #F7F7FA;
+  background-image: radial-gradient(#D5D4E0 0.8px, transparent 0.8px);
   background-size: 22px 22px;
 }
 
@@ -330,17 +314,18 @@
 .btn-primary {
   position: relative;
   color: #FFFFFF;
-  padding: 0.625rem 1.125rem;
-  min-height: 2.5rem;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(60, 46, 190, 0.5);
-  background: linear-gradient(135deg, #6558E8 0%, #5A6CF0 55%, #4385F5 100%);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 1px 2px rgba(40, 30, 140, 0.18), 0 8px 20px -10px rgba(101, 88, 232, 0.7);
+  padding: 0.625rem 1.25rem;
+  min-height: 2.75rem;
+  border-radius: 32px;
+  border: 1px solid var(--color-iris);
+  background: var(--color-iris);
+  box-shadow: none;
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.05) saturate(1.04);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 2px 4px rgba(40, 30, 140, 0.18), 0 14px 28px -12px rgba(101, 88, 232, 0.75);
+  border-color: var(--color-iris-deep);
+  background: var(--color-iris-deep);
+  box-shadow: 0 4px 12px rgba(5,0,56,0.12);
   transform: translateY(-1px);
 }
 
@@ -353,10 +338,10 @@
   color: var(--color-ink);
   background: #FFFFFF;
   padding: 0.625rem 1rem;
-  min-height: 2.5rem;
-  border-radius: 0.75rem;
+  min-height: 2.75rem;
+  border-radius: 32px;
   border: 1px solid var(--color-line-strong);
-  box-shadow: var(--shadow-xs);
+  box-shadow: none;
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -373,7 +358,7 @@
   color: var(--color-mute);
   background: transparent;
   padding: 0.5rem 0.75rem;
-  border-radius: 0.625rem;
+  border-radius: 32px;
   border: 1px solid transparent;
   font-size: 0.8125rem;
 }
@@ -426,28 +411,28 @@
 /* ------------------------------------------------------------------ form fields */
 .field {
   width: 100%;
-  border-radius: 0.75rem;
-  border: 1px solid var(--color-line-strong);
+  border-radius: 0.625rem;
+  border: 1px solid #9B99AF;
   background: #FFFFFF;
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
   color: var(--color-ink);
-  box-shadow: inset 0 1px 1px rgba(23, 24, 43, 0.03);
+  box-shadow: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 .field:hover:not(:focus):not(:disabled) {
-  border-color: #C4C9DE;
+  border-color: #9B99AF;
 }
 
 .field:focus {
   outline: none;
   border-color: var(--color-iris);
-  box-shadow: 0 0 0 4px rgba(101, 88, 232, 0.14);
+  box-shadow: 0 0 0 4px rgba(66,98,255, 0.14);
 }
 
 .field::placeholder {
-  color: #8C91AB;
+  color: #77748E;
 }
 
 /* ------------------------------------------------------------------ tables */
@@ -589,14 +574,14 @@ details[open] > .disclosure-body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D5D9E8;
+  background: #D5D4E0;
   border-radius: 10px;
   border: 3px solid transparent;
   background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #C3C8DE;
+  background: #B5B3C7;
   border: 3px solid transparent;
   background-clip: padding-box;
 }
@@ -650,4 +635,74 @@ details[open] > .disclosure-body {
   html.print-report #investigator-report tr {
     break-inside: avoid;
   }
+}
+
+/* Homepage-inspired workspace chrome and shared page treatments; home itself is unchanged. */
+.workspace-shell {
+  font-family: Helvetica, Arial, sans-serif;
+  background: #fff;
+  min-width: 0;
+}
+.workspace-shell .workspace-sidebar,
+.workspace-shell .workspace-mobile-header,
+.workspace-shell .workspace-mobile-drawer,
+.workspace-shell .workspace-topbar {
+  background: #fff;
+  border-color: var(--color-line);
+}
+.workspace-shell .workspace-sidebar {
+  box-shadow: 1px 0 12px rgba(5,0,56,.035);
+}
+.workspace-shell .workspace-brand-mark {
+  background: var(--color-brand-yellow);
+  color: var(--color-ink);
+  border-radius: 4px;
+  box-shadow: none;
+}
+.workspace-shell .workspace-brand-mark svg { color: var(--color-ink); }
+.workspace-shell .workspace-nav-plate { background: var(--color-iris-soft); box-shadow: none; }
+.workspace-shell .workspace-nav-bar { background: var(--color-iris); }
+.workspace-shell .workspace-nav-link { border-radius: 24px; font-weight: 500; }
+.workspace-shell .workspace-nav-link[aria-current="page"] { color: var(--color-iris-deep); font-weight: 700; }
+.workspace-shell .workspace-nav-link:not([aria-current="page"]):hover { background: var(--color-well); }
+.workspace-shell .workspace-footer { background: #050038; color: #fff; margin-top: 2rem; padding-block: 1.5rem; }
+.workspace-shell .workspace-footer > div { color: #ffffffd4; border-color: #ffffff30; padding-top: 0; border-top: 0; }
+.workspace-shell .workspace-footer svg { color: #ffd02f; }
+.workspace-shell .workspace-intro { background: #fff; border-color: var(--color-line); box-shadow: none; }
+.workspace-shell .workspace-intro::before { background: none; }
+.workspace-shell .workspace-guide { background: var(--color-brand-yellow-soft); border-color: #f3d980; box-shadow: none; }
+.workspace-shell .workspace-guide .card-title { font-size: 1.125rem; font-weight: 700; }
+.workspace-shell .workspace-guide [aria-hidden="true"].rounded-full { background: #ffd02f; color: #050038; --tw-ring-color: #E9C34B; }
+.workspace-shell .field:not(textarea):not([type="date"]):not([type="number"]) { border-radius: 24px; }
+.workspace-shell textarea.field { border-radius: 10px; }
+.workspace-shell .data-table thead th { background: #f5f5f7; color: #302d52; }
+.workspace-shell .data-table tbody tr:hover { background: #f5f6fc; }
+/* The pill-shaped navigation mirrors the homepage's two interactive preview rows.
+   Numbered workflow steps retain their original labels and keyboard behaviour. */
+.workspace-shell :is([role="tablist"], nav[aria-label="Investigation sections"]) {
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: none;
+}
+.workspace-shell :is([role="tab"], button[aria-current="step"]) { border-radius: 24px; }
+.workspace-shell :is([role="tab"][aria-selected="true"], button[aria-current="step"]) {
+  color: var(--color-iris-deep);
+  background: var(--color-iris-soft);
+}
+.workspace-shell :is([role="tab"][aria-selected="true"], button[aria-current="step"]) > span.absolute {
+  background: var(--color-iris-soft);
+  border-radius: 24px;
+  box-shadow: none;
+}
+.workspace-shell :is([role="tab"][aria-selected="true"], button[aria-current="step"]) :is(.text-ink, .text-mute) {
+  color: var(--color-iris-deep);
+}
+.workspace-shell :is([role="tab"][aria-selected="true"], button[aria-current="step"]) .bg-gradient-to-br {
+  background: var(--color-iris);
+}
+.workspace-shell [role="radio"][aria-checked="true"] { background: #f5f6fc; }
+.workspace-shell [role="radio"] { cursor: pointer; }
+@media print {
+  .workspace-shell { background: #fff; }
+  .workspace-shell .workspace-guide { background: #fff; }
 }
