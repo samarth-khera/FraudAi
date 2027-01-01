@@ -210,7 +210,7 @@ export const AccountsRiskSection: React.FC<Props> = ({ data, selectedAccountId, 
                   aria-current={active ? 'true' : undefined}
                   onClick={() => onSelectAccount(a.account_id)}
                   className={`w-full text-left rounded-xl border p-3 transition-all cursor-pointer ${
-                    active ? 'border-iris bg-well shadow-[0_0_0_3px_rgba(98, 70, 234,0.12)]' : 'border-line bg-white hover:border-iris/50'
+                    active ? 'border-iris bg-well shadow-[0_0_0_3px_rgba(66,98,255,0.12)]' : 'border-line bg-white hover:border-iris/50'
                   }`}
                 >
                   <span className="flex items-center justify-between gap-2">
