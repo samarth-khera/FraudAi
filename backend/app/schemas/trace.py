@@ -190,6 +190,12 @@ class CaseReviewProgress(BaseModel):
     last_decision_at: Optional[datetime] = None
 
 
+class CaseInvestigationSnapshotInfo(BaseModel):
+    dataset_id: str
+    investigation_digest: str
+    saved_at: datetime
+
+
 class CaseOverview(FraudCase):
     """A case plus where its account records come from and how far review has got."""
 
@@ -197,9 +203,11 @@ class CaseOverview(FraudCase):
     account_dataset: str = Field(
         "case_ledger",
         description="'case_ledger' (accounts exist only in the case records) or "
-        "'v2_synthetic_ledger' (accounts are the synthetic account ledger's own records).",
+        "'v2_synthetic_ledger' (accounts are the synthetic account ledger's own records), or '"
+        "investigation_snapshot' (captured dynamic investigation evidence).",
     )
     dataset_note: str = ""
+    investigation_snapshot: Optional[CaseInvestigationSnapshotInfo] = None
     review_progress: Optional[CaseReviewProgress] = None
 
 
