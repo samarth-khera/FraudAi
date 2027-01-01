@@ -9,11 +9,12 @@ export function describeError(err: unknown, fallback: string): string {
   const status = e?.status ?? Number((code.match(/^HTTP_(\d+)$/) ?? [])[1] ?? NaN);
 
   if (code === 'network_error' || err instanceof TypeError) {
-    return 'The FraudShield server could not be reached. Check that the backend is running on port 8000, then try again.';
+    return 'The FraudShield server could not be reached. The service may be temporarily unavailable. Wait a moment and retry.';
   }
+  if (status === 429) return 'The FraudShield server is temporarily rate-limited. Wait a moment before trying again.';
   if (code === 'api_error' || code.startsWith('HTTP_') || code === 'internal_server_error') {
     if (status === 502 || status === 503 || status === 504 || (status === 500 && code !== 'internal_server_error')) {
-      return 'The FraudShield server could not be reached or is not responding. Check that the backend is running, then try again.';
+      return 'The FraudShield server could not be reached or is not responding. Wait a moment and retry.';
     }
     return fallback;
   }
