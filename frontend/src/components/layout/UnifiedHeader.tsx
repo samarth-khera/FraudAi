@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ChevronsLeft, ChevronsRight, FlaskConical, Menu, Shield, X } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, FlaskConical, Menu, ShieldCheck, X } from 'lucide-react';
 import { useModelStatus } from '../../lib/useModelStatus';
 import { Presence, drawerFromLeft, popover, scrim, springSnappy } from '../../lib/motion';
 import { NAV_ITEMS, REFERENCE_ITEMS, type NavItem } from './navigation';
@@ -82,17 +82,17 @@ const ModelStatusIndicator: React.FC<{ placement?: 'up' | 'down' | 'side'; compa
 };
 
 const BrandMark: React.FC = () => (
-  <span className="relative w-9 h-9 rounded-[11px] flex items-center justify-center bg-gradient-to-br from-iris to-ice shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_8px_18px_-8px_rgba(101,88,232,0.75)] shrink-0">
-    <Shield className="w-[18px] h-[18px] text-white" strokeWidth={2.2} aria-hidden="true" />
+  <span className="workspace-brand-mark relative w-8 h-8 flex items-center justify-center shrink-0">
+    <ShieldCheck className="w-[20px] h-[20px] text-ink" strokeWidth={2.2} aria-hidden="true" />
   </span>
 );
 
 const Brand: React.FC<{ compact?: boolean }> = ({ compact }) => (
-  <Link to="/" className="flex items-center gap-3 rounded-xl" aria-label="FraudShield AI home">
+  <Link to="/" className="flex items-center gap-2 rounded-xl" aria-label="FraudShield AI home">
     <BrandMark />
     {!compact && (
       <span className="leading-tight min-w-0">
-        <span className="block font-display font-bold text-[15px] text-ink tracking-tight">FraudShield AI</span>
+        <span className="block font-display font-extrabold text-[17px] text-ink tracking-tight">FraudShield AI</span>
         <span className="block text-[11.5px] font-medium text-faint">Financial investigations</span>
       </span>
     )}
@@ -100,8 +100,7 @@ const Brand: React.FC<{ compact?: boolean }> = ({ compact }) => (
 );
 
 /**
- * One navigation list. The active item sits on a white plate with a short violet-to-blue bar (the product's "money in
- * motion" colour marks where you are); both slide to the new item when the page changes.
+ * One navigation list. The active item sits on a soft blue plate with an electric-blue bar; both slide to the new item when the page changes.
  */
 const NavLinks: React.FC<{ items: NavItem[]; pathname: string; label: string; surface: string; compact?: boolean; dense?: boolean }> = ({
   items,
@@ -121,7 +120,7 @@ const NavLinks: React.FC<{ items: NavItem[]; pathname: string; label: string; su
             to={item.path}
             aria-current={active ? 'page' : undefined}
             title={compact ? undefined : item.hint}
-            className={`group relative isolate flex items-center rounded-xl font-semibold transition-colors duration-150 ${
+            className={`workspace-nav-link group relative isolate flex items-center rounded-xl font-semibold transition-colors duration-150 ${
               compact ? 'justify-center w-11 h-10 mx-auto' : `gap-3 px-3 ${dense ? 'py-[7px] text-[13px]' : 'py-2 text-sm'}`
             } ${active ? 'text-ink' : 'text-mute hover:text-ink hover:bg-white/65'}`}
           >
@@ -130,13 +129,13 @@ const NavLinks: React.FC<{ items: NavItem[]; pathname: string; label: string; su
                 <motion.span
                   layoutId={`${surface}-plate`}
                   transition={springSnappy}
-                  className="absolute inset-0 -z-10 rounded-xl bg-white shadow-[var(--shadow-float)] ring-1 ring-line"
+                  className="workspace-nav-plate absolute inset-0 -z-10 rounded-full bg-iris-soft ring-1 ring-iris-line"
                   aria-hidden="true"
                 />
                 <motion.span
                   layoutId={`${surface}-bar`}
                   transition={springSnappy}
-                  className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-gradient-to-b from-iris to-ice"
+                  className="workspace-nav-bar absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-iris"
                   aria-hidden="true"
                 />
               </>
@@ -205,7 +204,7 @@ const MobileDrawer: React.FC<{ pathname: string; onClose: () => void }> = ({ pat
 
   return (
     <div className="lg:hidden fixed inset-0 z-50" onKeyDown={onKeyDown}>
-      <motion.div variants={scrim} initial="hidden" animate="shown" exit="exit" className="absolute inset-0 bg-[rgba(23,24,43,0.32)] backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
+      <motion.div variants={scrim} initial="hidden" animate="shown" exit="exit" className="absolute inset-0 bg-[rgba(5,0,56,0.32)] backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
       <motion.div
         ref={panel}
         id="mobile-nav"
@@ -216,7 +215,7 @@ const MobileDrawer: React.FC<{ pathname: string; onClose: () => void }> = ({ pat
         initial="hidden"
         animate="shown"
         exit="exit"
-        className="absolute inset-y-0 left-0 w-[min(320px,86vw)] bg-canvas border-r border-line shadow-[var(--shadow-pop)] flex flex-col"
+        className="workspace-mobile-drawer absolute inset-y-0 left-0 w-[min(320px,86vw)] bg-white border-r border-line shadow-[var(--shadow-pop)] flex flex-col"
       >
         <div className="flex items-center justify-between gap-3 px-4 h-16 border-b border-line/80">
           <Brand />
@@ -270,7 +269,7 @@ export const UnifiedHeader: React.FC = () => {
         id="app-sidebar"
         aria-label="Sidebar"
         style={{ width: collapsed ? SIDEBAR_WIDTH.collapsed : SIDEBAR_WIDTH.expanded }}
-        className="hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-line bg-[rgba(238,241,254,0.72)] backdrop-blur-xl transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+        className="workspace-sidebar hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-line bg-white transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
       >
         <div className={`flex items-center h-16 ${collapsed ? 'justify-center px-2' : 'px-5'}`}>
           <Brand compact={collapsed} />
@@ -310,7 +309,7 @@ export const UnifiedHeader: React.FC = () => {
         </div>
       </aside>
 
-      <header data-print-hide className="lg:hidden sticky top-0 z-40 border-b border-line/80 bg-[rgba(245,246,255,0.86)] backdrop-blur-xl">
+      <header data-print-hide className="workspace-mobile-header lg:hidden sticky top-0 z-40 border-b border-line/80 bg-white">
         <div className="px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Brand />
           <div className="flex items-center gap-2">
