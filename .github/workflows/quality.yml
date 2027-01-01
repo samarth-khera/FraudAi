@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12.4'
+          python-version: '3.12'
           cache: pip
           cache-dependency-path: backend/requirements.txt
       # Same pinned model-integrity, deterministic-ledger, migration, API and startup gate as the hosted build.
