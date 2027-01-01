@@ -99,8 +99,8 @@ export const TrailOutline: React.FC<{
 
   return (
     <div className="space-y-5" data-testid="trail-outline">
-      <div className="rounded-xl bg-[linear-gradient(135deg,#2B2378_0%,#23347F_100%)] px-4 py-3 text-white">
-        <p className="text-[11px] text-[#CFC8FF]">Investigated account</p>
+      <div className="rounded-xl bg-[linear-gradient(135deg,#050038_0%,#181455_100%)] px-4 py-3 text-white">
+        <p className="text-[11px] text-[#D8DCFF]">Investigated account</p>
         <p className="font-mono text-[15px] font-semibold">{trail.rootId}</p>
       </div>
       {[

@@ -70,7 +70,7 @@ export const Inspector: React.FC<{
       exit="exit"
       className="fixed inset-y-0 right-0 z-50 w-full sm:w-[460px] bg-white border-l border-line shadow-[-28px_0_64px_-32px_rgba(40,34,110,0.42)] flex flex-col"
     >
-      <div className="flex items-center justify-between gap-3 px-5 h-16 border-b border-line bg-[linear-gradient(180deg,#F6F4FF_0%,#FFFFFF_100%)]">
+      <div className="flex items-center justify-between gap-3 px-5 h-16 border-b border-line bg-[linear-gradient(180deg,#F5F6FC_0%,#FFFFFF_100%)]">
         <p className="flex items-center gap-2 text-[13px] font-semibold text-mute">
           <span className={`w-2 h-2 rounded-full ${target.kind === 'transfer' ? 'bg-gradient-to-r from-iris to-ice' : 'bg-ink'}`} aria-hidden="true" />
           {target.kind === 'transfer' ? 'Transfer' : 'Account'} inspector
