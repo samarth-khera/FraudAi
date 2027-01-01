@@ -4,6 +4,7 @@ import { MotionConfig } from 'framer-motion';
 import { AppLayout } from './components/layout/AppLayout';
 import { HomePage, SAMPLE_CASE_ID } from './pages/HomePage';
 import { InvestigationsPage } from './pages/InvestigationsPage';
+import { SavedInvestigationPage } from './pages/SavedInvestigationPage';
 import { CaseWorkspacePage } from './pages/CaseWorkspacePage';
 import { ToolsPage } from './pages/ToolsPage';
 import { InvestigatePage } from './pages/InvestigatePage';
@@ -70,6 +71,7 @@ export const AppRoutes: React.FC = () => (
       <Route path="/" element={<HomePage />} />
       <Route path="/investigate" element={<InvestigatePage />} />
       <Route path="/cases" element={<InvestigationsPage />} />
+      <Route path="/cases/:caseId/report" element={<SavedInvestigationPage />} />
       <Route path="/cases/:caseId" element={<CaseWorkspacePage />} />
       <Route path="/tools" element={<ToolsPage />} />
       <Route path="/tools/model" element={<Lazy><ModelInsightsPage /></Lazy>} />
