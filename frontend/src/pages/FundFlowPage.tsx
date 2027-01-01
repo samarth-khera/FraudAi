@@ -1,3 +1,4 @@
+import { describeError } from '../lib/errors';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
@@ -137,9 +138,8 @@ export const FundFlowPage: React.FC = () => {
       } catch (err: any) {
         console.error('Fund flow fetch error:', err);
         setError(
-          err?.message ||
-            (mode === 'account'
-              ? `Account '${id}' was not found in the V2 ledger.`
+          describeError(err, mode === 'account'
+              ? `Account '${id}' could not be loaded.`
               : `Case '${id}' could not be loaded.`)
         );
       } finally {

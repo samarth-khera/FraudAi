@@ -50,7 +50,7 @@
 .fs-sticky-green {background:#b3eaa2;bottom:2%;right:12%;transform:rotate(-3deg)}
 .fs-cursor {position:absolute;border-radius:3px;font-size:10px;color:white;padding:4px 6px;box-shadow:0 2px 6px #05003825;animation:fs-cursor-in 2s ease-out both}
 .fs-cursor-one {background:#4262ff;top:25%;right:25%}
-.fs-cursor-two {background:#9d5799;bottom:20%;left:40%}
+.fs-cursor-two {background:#9d5799;bottom:4%;left:48%}
 .fs-canvas-bottom {display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:white;padding:5px}
 .fs-canvas-bottom>div {display:grid;place-items:center;position:relative;height:73px;background:#dfe5fc;overflow:hidden}
 .fs-canvas-bottom>div:first-child {background:#ddd5ca}
@@ -195,7 +195,10 @@
 .fs-flow-note { color: #58736e; font-size: 10px; display: flex; gap: 6px; align-items: center; }
 .fs-flow-note svg { flex: none; }
 .fs-flow-compact { padding: 12px; box-shadow: none; }
-.fs-flow-compact .fs-flow-grid { min-height: 115px; padding: 10px 0; }
+.fs-flow-compact .fs-flow-grid { min-height: 96px; padding: 5px 0; }
+.fs-canvas-flow .fs-flow-compact .fs-flow-node { padding: 5px 6px; gap: 3px; }
+.fs-canvas-flow .fs-flow-end { gap: 5px; }
+.fs-canvas-flow .fs-flow-branch { height: 55px; }
 .fs-evidence-preview { width: 100%; background: white; border: 1px solid #d9e3e5; border-radius: 15px; padding: 17px; box-shadow: 0 12px 35px #263c4710; }
 .fs-evidence-row { display: flex; align-items: center; gap: 12px; padding: 15px 0; border-bottom: 1px solid #e9efee; }
 .fs-evidence-row:last-child { border: 0; padding-bottom: 0; }
