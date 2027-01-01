@@ -28,7 +28,7 @@ rm -rf data/v3_forensic  # CSVs and the evaluation roles table are not needed by
 echo "== Verification"
 # Tests use temporary databases; they write, so run them outside the production write lock.
 # The AI analyst is forced off here: the build must never call Gemini or spend quota (the tests mock it anyway).
-GEMINI_ANALYST_ENABLED=false ENVIRONMENT=development python -m pytest -q backend/tests/test_product_integrity.py backend/tests/test_v2_investigation.py backend/tests/test_v2_ai_analyst.py backend/tests/test_v3_dynamic_intelligence.py ml/tests/test_account_model_audit.py
+GEMINI_ANALYST_ENABLED=false ENVIRONMENT=development python -m pytest -q backend/tests/test_product_integrity.py backend/tests/test_v2_investigation.py backend/tests/test_v2_ai_analyst.py backend/tests/test_v3_dynamic_intelligence.py backend/tests/test_case_management.py backend/tests/test_api_contract_security.py ml/tests/test_deployment_benchmark.py ml/tests/test_account_model_audit.py
 (cd backend && GEMINI_ANALYST_ENABLED=false ENVIRONMENT=production python - <<'PY'
 from fastapi.testclient import TestClient
 from app.main import create_app
@@ -51,6 +51,7 @@ dyn = c.post("/api/v2/dynamic-investigations", json={"account_id": "ACC-000001"}
 assert dyn.status_code == 200, dyn.text
 assert dyn.json()["victim_assessment"]["status"] == "potential_victim" and dyn.json()["automatic_actions_taken"] == []
 assert dyn.json()["model_metadata"]["transaction_model"]["available"] is True
+assert dyn.json()["model_metadata"]["account_model"]["available"] is True
 assert dyn.json()["investigation"]["ai_analysis"]["state"] == "disabled", "build-time check must not call Gemini"
 import google.genai  # the AI analyst's SDK is installed
 print("startup check passed:", h["write_access"], s["account_model"]["version"])
