@@ -104,6 +104,7 @@ def test_alembic_migrations():
             assert "account_review_statuses" in table_names
             assert "audit_events" in table_names
             assert "case_trace_paths" in table_names
+            assert "case_investigation_snapshots" in table_names
         engine.dispose()
     finally:
         if os.path.exists(migration_db_path):
