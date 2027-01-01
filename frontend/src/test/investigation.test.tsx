@@ -1061,6 +1061,11 @@ describe('dynamic investigation', () => {
     fireEvent.keyDown(demo, { key: 'ArrowRight' });
     expect(screen.getByTestId('location')).toHaveTextContent('dataset=forensic-scenarios');
     expect(screen.getAllByRole('radio')[1]).toHaveFocus();
+    expect(screen.getByLabelText('Account ID')).toHaveAttribute('placeholder', 'FS-1A2B3C4D');
+    fireEvent.change(screen.getByLabelText('Account ID'), { target: { value: 'ACC-000001' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Open account' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Forensic scenario account IDs start with FS-');
+    expect(screen.getByTestId('location')).not.toHaveTextContent('account=');
     const sample = await screen.findByRole('button', { name: 'FS-AAAA0001' });
     expect(sample).toHaveAccessibleDescription('One transfer took 98% of its balance.');
     expect(screen.getByTestId('sample-accounts')).toHaveTextContent('One transfer took 98% of its balance.');

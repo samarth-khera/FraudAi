@@ -1,3 +1,4 @@
+import { describeError } from '../lib/errors';
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
@@ -88,6 +89,13 @@ beforeEach(() => {
   vi.spyOn(v2Api, 'getDataSource').mockResolvedValue({ is_synthetic: true, real_bank_data: false, data_as_of: '2026-03-31T23:58:38', snapshot_built_at: '2026-10-20T13:56:07Z', database_backend: 'sqlite' } as DataSourceInfo);
 });
 
+describe('Deployment error messages', () => {
+  it('explains network and hosting rate-limit failures without local server instructions', () => {
+    expect(describeError(new TypeError('Failed to fetch'), 'fallback')).not.toContain('8000');
+    expect(describeError({ code: 'HTTP_429' }, 'fallback')).toContain('temporarily rate-limited');
+  });
+});
+
 describe('Route titles and breadcrumbs', () => {
   it('names every page and keeps identifiers in the trail', () => {
     const at = (path: string) => {
@@ -101,6 +109,7 @@ describe('Route titles and breadcrumbs', () => {
       crumbs: [{ label: 'Investigate', to: '/investigate?dataset=forensic-scenarios' }, { label: 'FS-7B7C13AB', mono: true }],
     });
     expect(at('/cases/FS-2001').crumbs).toEqual([{ label: 'Cases', to: '/cases' }, { label: 'FS-2001', mono: true }]);
+    expect(at('/cases/FS-2001/report')).toEqual({ title: 'FS-2001 – Saved investigation', crumbs: [{ label: 'Cases', to: '/cases' }, { label: 'FS-2001', mono: true, to: '/cases/FS-2001' }, { label: 'Saved investigation' }] });
     expect(at('/tools/model').crumbs).toEqual([{ label: 'Reference', to: '/tools' }, { label: 'Model performance' }]);
     expect(at('/tools/accounts/ACC-000001').title).toBe('ACC-000001 – Accounts');
     expect(at('/nowhere').title).toBe('Page not found');
