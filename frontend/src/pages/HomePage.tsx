@@ -376,7 +376,7 @@ export const HomePage: React.FC = () => {
   return (
     <div className="space-y-6 lg:space-y-8">
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px] items-stretch">
-        <div data-reveal className="panel panel-sheen relative overflow-hidden p-6 sm:p-8 lg:p-10">
+        <div data-reveal className="workspace-intro panel relative overflow-hidden p-6 sm:p-8 lg:p-10">
           <FlowMotif className="absolute -right-16 -bottom-14 w-[380px] h-[214px] opacity-45 hidden md:block" />
           <div className="relative max-w-[640px]">
             <h1 className="font-display text-[34px] sm:text-[42px] font-bold tracking-[-0.03em] leading-[1.06] text-ink">
@@ -414,7 +414,7 @@ export const HomePage: React.FC = () => {
 
       <section className="grid gap-6 xl:grid-cols-2 items-stretch">
         <ModelsPanel />
-        <section aria-labelledby="limits-heading" className="panel p-5 sm:p-6 flex flex-col" data-reveal>
+        <section aria-labelledby="limits-heading" className="workspace-guide panel p-5 sm:p-6 flex flex-col" data-reveal>
           <PanelHeading icon={ShieldCheck} title="What the results mean" id="limits-heading" />
           <p className="mt-1.5 text-sm text-mute leading-relaxed">
             Transfers come from transaction records. Risk signals come from rules and a machine-learning model and are prompts for
