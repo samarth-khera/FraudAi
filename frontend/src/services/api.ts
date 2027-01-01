@@ -15,6 +15,7 @@ import {
   Transaction,
   TransactionListResponse,
 } from '../types/api';
+import { DynamicReport } from '../types/dynamic';
 import { API_BASE_URL } from './apiBase';
 
 const BASE_URL = API_BASE_URL;
@@ -80,6 +81,9 @@ export const api = {
     request<CaseListResponse>(`/api/cases?skip=${skip}&limit=${limit}`),
 
   getCase: (caseId: string) => request<FraudCase>(`/api/cases/${encodeURIComponent(caseId)}`),
+
+  getCaseInvestigationSnapshot: (caseId: string, signal?: AbortSignal) =>
+    request<DynamicReport>(`/api/cases/${encodeURIComponent(caseId)}/investigation-snapshot`, { signal }),
 
   createCase: (payload: {
     case_id: string;

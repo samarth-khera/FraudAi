@@ -204,6 +204,13 @@ export const v2Api = {
   },
 
   /** Model-driven investigation of one account. Computed on request; nothing is stored or acted on. */
+  async saveInvestigationCase(body: { investigation: DynamicInvestigationRequest; expected_digest: string; reported_amount: number; description: string; created_by: string }): Promise<{ case_id: string; investigation_digest: string; created: boolean }> {
+    const res = await fetch(`${BASE_URL}/dynamic-investigations/save-case`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    return handleResponse(res);
+  },
+
   async runDynamicInvestigation(body: DynamicInvestigationRequest, signal?: AbortSignal): Promise<DynamicReport> {
     const res = await fetch(`${BASE_URL}/dynamic-investigations`, {
       method: 'POST',
