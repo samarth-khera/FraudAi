@@ -47,6 +47,7 @@ export interface SampleAccounts {
 export interface DynamicInvestigationRequest {
   account_id: string;
   dataset_id: DatasetId;
+  reported_transaction_id?: string;
   max_depth?: number;
   max_nodes?: number;
   onward_window_hours?: number;
