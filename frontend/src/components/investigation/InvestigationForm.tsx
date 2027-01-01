@@ -1,19 +1,23 @@
 import React, { useId, useState } from 'react';
 import { Search } from 'lucide-react';
 import { ACCOUNT_ID_PATTERN, normalizeAccountId } from '../../lib/accountId';
+import type { DatasetId } from '../../types/dynamic';
 import { FormValues } from './formModel';
 
 /** The first step: which account to look at. Opening it only reads the account; nothing is traced yet. */
-export const AccountEntry: React.FC<{ initial?: string; onOpen: (accountId: string) => void; compact?: boolean }> = ({ initial = '', onOpen, compact }) => {
+export const AccountEntry: React.FC<{ initial?: string; onOpen: (accountId: string) => void; compact?: boolean; datasetId?: DatasetId }> = ({ initial = '', onOpen, compact, datasetId = 'demo-ledger' }) => {
   const [value, setValue] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const errId = useId();
+  const forensic = datasetId === 'forensic-scenarios';
+  const example = forensic ? 'FS-1A2B3C4D' : 'ACC-000001';
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const id = normalizeAccountId(value);
+    const id = forensic ? value.trim().toUpperCase() : normalizeAccountId(value);
     if (!id) return setError('Enter the account ID to investigate.');
-    if (!ACCOUNT_ID_PATTERN.test(id)) return setError('Account IDs use letters, numbers, dots, dashes and underscores only (for example ACC-000001).');
+    if (!ACCOUNT_ID_PATTERN.test(id)) return setError(`Account IDs use letters, numbers, dots, dashes and underscores only (for example ${example}).`);
+    if (forensic && !id.startsWith('FS-')) return setError('Forensic scenario account IDs start with FS-. Choose the demo ledger to open ACC accounts.');
     setError(null);
     onOpen(id);
   };
@@ -23,7 +27,7 @@ export const AccountEntry: React.FC<{ initial?: string; onOpen: (accountId: stri
       <label htmlFor="account-id" className="block text-sm font-semibold text-ink">
         Account ID
       </label>
-      <p className="mt-0.5 text-xs text-mute">The account whose money you want to follow. You can type 1, acc-1 or ACC-000001.</p>
+      <p className="mt-0.5 text-xs text-mute">{forensic ? 'Enter a forensic scenario account ID, such as FS-1A2B3C4D.' : 'The account whose money you want to follow. You can type 1, acc-1 or ACC-000001.'}</p>
       <div className="mt-3 flex flex-col sm:flex-row gap-2.5">
         <div className="relative flex-1">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" aria-hidden="true" />
@@ -31,7 +35,7 @@ export const AccountEntry: React.FC<{ initial?: string; onOpen: (accountId: stri
             id="account-id"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="ACC-000001"
+            placeholder={example}
             autoComplete="off"
             spellCheck={false}
             maxLength={64}

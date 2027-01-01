@@ -1,4 +1,5 @@
 import { ACCOUNT_ID_PATTERN, normalizeAccountId } from '../../lib/accountId';
+import type { DatasetId } from '../../types/dynamic';
 import { InvestigationRequest } from '../../types/investigation';
 
 export interface FormValues {
@@ -26,8 +27,8 @@ export const DEFAULT_FORM: FormValues = {
 };
 
 /** Validates the form; returns an error message or the API request. Limits match the API's own. */
-export function toRequest(v: FormValues): { error: string } | { request: InvestigationRequest } {
-  const accountId = normalizeAccountId(v.accountId);
+export function toRequest(v: FormValues, datasetId: DatasetId = 'demo-ledger'): { error: string } | { request: InvestigationRequest } {
+  const accountId = datasetId === 'forensic-scenarios' ? v.accountId.trim().toUpperCase() : normalizeAccountId(v.accountId);
   if (!accountId) return { error: 'Enter the account ID to investigate.' };
   if (!ACCOUNT_ID_PATTERN.test(accountId)) {
     return { error: 'Account IDs use letters, numbers, dots, dashes and underscores only (for example ACC-000001).' };
