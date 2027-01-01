@@ -103,7 +103,8 @@ def _require_case(repo: CaseRepository, case_id: str) -> FraudCase:
 
 
 def _case_overview(repo: CaseRepository, case: FraudCase) -> CaseOverview:
-    dataset = account_dataset_for(case.case_id)
+    snapshot = getattr(repo, "get_snapshot_info", lambda _: None)(case.case_id)
+    dataset = "investigation_snapshot" if snapshot else account_dataset_for(case.case_id)
     reviews = repo.get_review_statuses(case.case_id)
     decisions = [e for e in repo.get_audit_events(case.case_id) if e.action == "account_review_recorded"]
     get_updated = getattr(repo, "get_case_updated_at", None)
@@ -111,13 +112,19 @@ def _case_overview(repo: CaseRepository, case: FraudCase) -> CaseOverview:
         **case.model_dump(),
         updated_at=get_updated(case.case_id) if get_updated else None,
         account_dataset=dataset,
-        dataset_note=dataset_note_for(dataset),
+        dataset_note=("Captured synthetic investigation records. Original model evidence is in the saved report; no live model is recomputed here." if snapshot else dataset_note_for(dataset)),
+        investigation_snapshot=snapshot,
         review_progress=CaseReviewProgress(
             accounts_in_case=len(reviews),
             decisions_recorded=len(decisions),
             last_decision_at=decisions[-1].timestamp if decisions else None,
         ),
     )
+
+
+def _case_accounts(repo: CaseRepository, case_id: str):
+    getter = getattr(repo, "get_case_accounts", None)
+    return getter(case_id) if getter else repo.get_accounts()
 
 
 def _run_trace(repo: CaseRepository, case_id: str, max_depth: int) -> TraceResult:
@@ -127,7 +134,7 @@ def _run_trace(repo: CaseRepository, case_id: str, max_depth: int) -> TraceResul
         return trace_case(
             case,
             repo.get_transactions(case_id),
-            repo.get_accounts(),
+            _case_accounts(repo, case_id),
             repo.get_review_statuses(case_id),
             max_depth=max_depth,
         )
@@ -140,11 +147,13 @@ def _store_trace_for_review(repo: CaseRepository, case_id: str) -> None:
     an account an investigator saw in the trace at any depth is in the case's review scope. The repository only
     rewrites (and audits) the stored paths when they changed."""
     case = _require_case(repo, case_id)
+    if getattr(repo, "get_snapshot_info", lambda _: None)(case_id):
+        return  # scope comes directly from the immutable snapshot, not a recomputed trace
     try:
         result = trace_case(
             case,
             repo.get_transactions(case_id),
-            repo.get_accounts(),
+            _case_accounts(repo, case_id),
             repo.get_review_statuses(case_id),
             max_depth=MAX_TRACE_DEPTH,
         )
@@ -209,6 +218,15 @@ def get_case(
 ) -> CaseOverview:
     """Retrieve details for a specific case, its account dataset and review progress."""
     return _case_overview(repo, _require_case(repo, case_id))
+
+
+@router.get("/api/cases/{case_id}/investigation-snapshot", tags=["cases"])
+def get_case_investigation_snapshot(case_id: str = CaseIdPath, repo: CaseRepository = Depends(get_repository)) -> Response:
+    _require_case(repo, case_id)
+    raw = getattr(repo, "get_snapshot_json", lambda _: None)(case_id)
+    if raw is None:
+        raise HTTPException(404, detail={"code": "snapshot_not_found", "message": "This case has no saved dynamic investigation."})
+    return Response(content=raw, media_type="application/json", headers={"Cache-Control": "no-store"})
 
 
 @router.patch("/api/cases/{case_id}", response_model=FraudCase, responses=_ERRORS, tags=["cases"])
@@ -301,7 +319,7 @@ def list_case_account_assessments(
         return assess_all_case_accounts(
             case=case,
             transactions=repo.get_transactions(case_id),
-            accounts=repo.get_accounts(),
+            accounts=_case_accounts(repo, case_id),
             review_statuses=repo.get_review_statuses(case_id),
             audit_events=repo.get_audit_events(case_id),
             max_depth=max_depth,
@@ -329,7 +347,7 @@ def get_account_assessment(
             case=case,
             account_id=account_id,
             transactions=repo.get_transactions(case_id),
-            accounts=repo.get_accounts(),
+            accounts=_case_accounts(repo, case_id),
             review_statuses=repo.get_review_statuses(case_id),
             audit_events=repo.get_audit_events(case_id),
             max_depth=max_depth,
@@ -568,7 +586,7 @@ def get_case_graph(
 ) -> GraphResponse:
     """Nodes/edges formatted for frontend graph visualizers."""
     result = _run_trace(repo, case_id, max_depth)
-    return build_graph(result, repo.get_accounts(), repo.get_review_statuses(case_id))
+    return build_graph(result, _case_accounts(repo, case_id), repo.get_review_statuses(case_id))
 
 
 @router.get(
